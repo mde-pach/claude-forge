@@ -10,7 +10,7 @@ use schemars::JsonSchema;
 use serde::Deserialize;
 
 use super::{MIGRATIONS, down_revision_of, heads, revision_of, targets};
-use crate::support::{Answer, Call, ExtError, note, regex};
+use crate::support::{Answer, Call, ExtError, regex};
 
 /// The data the code reads.
 pub(crate) const DATA: &str = "squawk";
@@ -65,7 +65,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         let Some(range) = range(&text) else { continue };
         let sql = call.pass_tool(&ToolCall::new(ALEMBIC, "upgrade-sql").args([range.clone()]))?;
         if !sql.exited_with(&[0]) {
-            notes.push(note(
+            notes.push(Note::new(
                 NoteKind::Machine,
                 format!("{f} is not linted: alembic upgrade {range} --sql failed ({})", sql.failure()),
             ));

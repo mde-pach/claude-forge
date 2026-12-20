@@ -6,14 +6,14 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_packs::model::data::Lock;
-use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
+use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Severity};
 use forge_sdk::tools::{RunDir, ToolAnswer, ToolCall};
 use imara_diff::{Algorithm, Diff as LineDiff, InternedInput};
 use serde::Deserialize;
 
 use forge_core::relpath::dir_of;
 
-use super::{Engine, Moments, at_file, failed, nowhere};
+use super::{Engine, Moments, at_file, nowhere};
 use crate::manifest::DepKey;
 use crate::policy::{Rewrites, TriggerPolicy};
 
@@ -55,10 +55,10 @@ fn succeeded(answer: &ToolAnswer) -> bool {
 pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &forge_sdk::Ports<'_>) -> ActionResponse {
     let with: SyncWith = match request.with() {
         Ok(w) => w,
-        Err(e) => return failed(format!("{}: lock-sync: {e}", request.rule.id)),
+        Err(e) => return ActionResponse::failure(&format!("lock-sync: {e}")),
     };
     let Some(lock) = engine.catalog.engine().locks.get(&with.tool) else {
-        return failed(format!("{}: lock-sync: the locks data has no entry {}", request.rule.id, with.tool));
+        return ActionResponse::failure(&format!("lock-sync: the locks data has no entry {}", with.tool));
     };
     // A stale lock is relocked where the run policy keeps rewrites, reported where it restores them, and not judged
     // where they do not run (08.6).
@@ -84,15 +84,13 @@ pub(super) fn lock_sync(engine: &Engine<'_>, request: &ActionRequest, ports: &fo
         ran(vec![at_file(path, message, severity)])
     };
     match call(CHECK_OP) {
-        Err(e) => failed(format!("{}: lock-sync: {e}", request.rule.id)),
+        Err(e) => ActionResponse::failure(&format!("lock-sync: {e}")),
         Ok(ToolAnswer::Skipped(note)) => ActionResponse::skipped(note.text),
         Ok(a) if succeeded(&a) => ran(Vec::new()),
         Ok(_) if stale == Rewrites::Restored => reported(),
         Ok(_) => match call(WRITE_OP) {
-            Err(e) => failed(format!("{}: lock-sync: {e}", request.rule.id)),
-            Ok(ToolAnswer::Skipped(note)) => {
-                reported().with_note(Note { kind: NoteKind::NotEnforced, text: note.text })
-            }
+            Err(e) => ActionResponse::failure(&format!("lock-sync: {e}")),
+            Ok(ToolAnswer::Skipped(note)) => reported().with_note(note),
             Ok(a) if succeeded(&a) => {
                 ran(vec![at_file(path, format!("was updated to match {}.", lock.manifest), Severity::Advice)])
             }

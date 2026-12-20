@@ -6,13 +6,14 @@
 
 use std::fmt;
 
+use schemars::JsonSchema;
 use serde::ser::SerializeStruct;
 use serde::{Deserialize, Serialize, Serializer};
 
 use crate::ids::{CapabilityId, RuleId, SetupId, ToolId};
 
 /// How much a finding weighs: an `error` blocks (subject to the run's disposition), `advice` never blocks alone.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum Severity {
     /// A problem that blocks.
@@ -184,7 +185,19 @@ impl Serialize for Finding {
 
 /// The closed list of note kinds (spec 11). Code branches on the kind, never on a note's text.
 #[derive(
-    Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, strum::Display, strum::EnumString,
+    Debug,
+    Clone,
+    Copy,
+    PartialEq,
+    Eq,
+    PartialOrd,
+    Ord,
+    Hash,
+    Serialize,
+    Deserialize,
+    JsonSchema,
+    strum::Display,
+    strum::EnumString,
 )]
 #[serde(rename_all = "kebab-case")]
 #[strum(serialize_all = "kebab-case")]
@@ -203,45 +216,38 @@ pub enum NoteKind {
     ForgeFailure,
 }
 
-/// What a note is about, when it is about one item.
-#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash)]
-pub enum NoteSubject {
-    /// A rule or policy.
-    Rule(RuleId),
-    /// A capability.
-    Capability(CapabilityId),
-    /// A setup.
-    Setup(SetupId),
-    /// A tool.
-    Tool(ToolId),
-}
+/// What a note is about, when it is about one item: the id of a rule, policy, capability, setup or tool (11.6,
+/// Formats `<note>`'s `about`). Read back from the notes file and from pack code as the id it was written as.
+#[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize, JsonSchema)]
+#[serde(transparent)]
+pub struct NoteSubject(String);
 
 impl NoteSubject {
     /// The subject's id as written.
     pub fn as_str(&self) -> &str {
-        match self {
-            NoteSubject::Rule(id) => id.as_str(),
-            NoteSubject::Capability(id) => id.as_str(),
-            NoteSubject::Setup(id) => id.as_str(),
-            NoteSubject::Tool(id) => id.as_str(),
-        }
+        &self.0
     }
 }
+
+macro_rules! subject_of {
+    ($($id:ty),*) => {$(
+        impl From<&$id> for NoteSubject {
+            fn from(id: &$id) -> NoteSubject {
+                NoteSubject(id.as_str().to_owned())
+            }
+        }
+    )*};
+}
+subject_of!(RuleId, CapabilityId, SetupId, ToolId);
 
 impl fmt::Display for NoteSubject {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(self.as_str())
-    }
-}
-
-impl Serialize for NoteSubject {
-    fn serialize<S: Serializer>(&self, s: S) -> Result<S::Ok, S::Error> {
-        s.serialize_str(self.as_str())
+        f.write_str(&self.0)
     }
 }
 
 /// Who takes a note's next step (11.40).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 #[serde(rename_all = "kebab-case")]
 pub enum NextBy {
     /// Claude, given the sentence by the person.
@@ -251,7 +257,7 @@ pub enum NextBy {
 }
 
 /// A note's next step (11.40): never sent to the agent (11.41).
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct NextStep {
     /// Who takes it.
     pub by: NextBy,
@@ -268,25 +274,26 @@ impl fmt::Display for NextStep {
     }
 }
 
-/// A message for the person (spec 11): never reaches the agent, never fails a run, never denies a command.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize)]
+/// A message for the person (spec 11): never reaches the agent, never fails a run, never denies a command. Its one
+/// JSON and stored form is `{kind, about, text, next?}` (11 Formats `<note>`): reports, `forge check --json`, the
+/// notes file (09 Formats) and pack code's action response (08 Formats) all read and write it.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct Note {
     /// Its kind.
     pub kind: NoteKind,
-    /// The item it is about, when one.
-    #[serde(rename = "about")]
-    pub subject: Option<NoteSubject>,
+    /// The item it is about; `None` (`null`) for a note about no item.
+    pub about: Option<NoteSubject>,
     /// What it says.
     pub text: String,
     /// What to do about it, when Forge knows (11.40).
-    #[serde(skip_serializing_if = "Option::is_none")]
+    #[serde(default, skip_serializing_if = "Option::is_none")]
     pub next: Option<NextStep>,
 }
 
 impl Note {
     /// A note about no item.
     pub fn new(kind: NoteKind, text: impl Into<String>) -> Note {
-        Note { kind, subject: None, text: text.into(), next: None }
+        Note { kind, about: None, text: text.into(), next: None }
     }
 
     /// The same note with its next step.
@@ -296,22 +303,38 @@ impl Note {
     }
 
     /// The same note about `subject`.
-    pub fn about(mut self, subject: NoteSubject) -> Note {
-        self.subject = Some(subject);
+    pub fn about(mut self, subject: impl Into<NoteSubject>) -> Note {
+        self.about = Some(subject.into());
         self
     }
 
-    /// What makes two notes the same note (11.10): its kind, what it is about and its text. A note recorded
-    /// again replaces the earlier one; two different failures about one item are two notes.
+    /// What makes two notes the same note (11.10): its kind, what it is about and its text. Two different failures
+    /// about one item are two notes.
     pub fn identity(&self) -> (NoteKind, Option<&NoteSubject>, &str) {
-        (self.kind, self.subject.as_ref(), &self.text)
+        (self.kind, self.about.as_ref(), &self.text)
     }
 }
 
-/// The person's line (spec 11): `<subject>: <text>`, or the text alone.
+impl NoteKind {
+    /// Whether a note of this kind says a rule is not covered here (11.28's `Not covered`, 11.43's status line):
+    /// `missing-tool`, `not-enforced` and `forge-failure`.
+    pub fn uncovered(self) -> bool {
+        matches!(self, NoteKind::MissingTool | NoteKind::NotEnforced | NoteKind::ForgeFailure)
+    }
+}
+
+/// Adds `note` to `notes`, newest last; an earlier note with the same identity goes (11.10): a note recorded a
+/// hundred times is there once.
+pub fn record(notes: &mut Vec<Note>, note: Note) {
+    notes.retain(|n| n.identity() != note.identity());
+    notes.push(note);
+}
+
+/// The note's line (spec 11): `<about>: <text>`, or the text alone for a note about no item. Its next step is a line
+/// of its own, under it (11.40).
 impl fmt::Display for Note {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match &self.subject {
+        match &self.about {
             Some(s) => write!(f, "{s}: {}", self.text),
             None => f.write_str(&self.text),
         }
@@ -333,12 +356,9 @@ impl Output {
         self.findings.push(finding);
     }
 
-    /// Adds a note, replacing an earlier one with the same identity (11.10).
+    /// Adds a note, once (11.10, [`record`]).
     pub fn note(&mut self, note: Note) {
-        match self.notes.iter_mut().find(|n| n.identity() == note.identity()) {
-            Some(old) => *old = note,
-            None => self.notes.push(note),
-        }
+        record(&mut self.notes, note);
     }
 
     /// Adds everything `other` holds.

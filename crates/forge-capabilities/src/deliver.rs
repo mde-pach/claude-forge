@@ -6,7 +6,8 @@ use std::collections::BTreeSet;
 
 use forge_core::PROGRAM;
 use forge_core::ids::CapabilityId;
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{Note, NoteKind};
+use forge_core::text::{PARAGRAPH_BREAK, paragraphs};
 use forge_packs::model::items::Deliver;
 
 use crate::gates::ActiveCapability;
@@ -15,8 +16,6 @@ use crate::gates::ActiveCapability;
 pub const ON_DEMAND_HEADING: &str = "Available if the task turns out to need them:";
 /// Its subcommand that prints a capability's text.
 pub const USE: &str = "use";
-/// What separates the parts of the context.
-const BLANK_LINE: &str = "\n\n";
 
 /// The numbers of delivery (design rule 13, ARCHITECTURE.md): the session's budgets hold them.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -70,7 +69,7 @@ impl Delivery {
         for id in &self.left_out {
             notes.push(
                 Note::new(NoteKind::Machine, format!("capability {id} was selected but did not fit in one prompt"))
-                    .about(NoteSubject::Capability(id.clone())),
+                    .about(id),
             );
         }
         notes
@@ -132,7 +131,7 @@ fn render(texts: &Parts<'_, '_>, lines: &Parts<'_, '_>) -> String {
     let section = (!lines.is_empty()).then(|| {
         std::iter::once(ON_DEMAND_HEADING).chain(lines.iter().map(|(_, l)| l.as_str())).collect::<Vec<_>>().join("\n")
     });
-    texts.iter().map(|(_, t)| t.clone()).chain(section).collect::<Vec<_>>().join(BLANK_LINE)
+    paragraphs(texts.iter().map(|(_, t)| t.clone()).chain(section)).unwrap_or_default()
 }
 
 fn len(s: &str) -> usize {
@@ -146,10 +145,10 @@ fn section_len(lines: &Parts<'_, '_>) -> usize {
 }
 
 fn body_len(texts: &Parts<'_, '_>) -> usize {
-    texts.iter().map(|(_, t)| len(t)).sum::<usize>() + BLANK_LINE.len() * texts.len().saturating_sub(1)
+    texts.iter().map(|(_, t)| len(t)).sum::<usize>() + PARAGRAPH_BREAK.len() * texts.len().saturating_sub(1)
 }
 
 fn total_len(texts: &Parts<'_, '_>, lines: &Parts<'_, '_>) -> usize {
     let (b, s) = (body_len(texts), section_len(lines));
-    b + s + if b > 0 && s > 0 { BLANK_LINE.len() } else { 0 }
+    b + s + if b > 0 && s > 0 { PARAGRAPH_BREAK.len() } else { 0 }
 }

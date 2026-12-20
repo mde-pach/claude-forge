@@ -343,7 +343,7 @@ fn s06_30_an_unavailable_tool_passes_its_rule_with_the_note_attached() {
 
     run.success().no_finding(RULE);
     assert_eq!(run.json()["status"], "pass", "{run:?}");
-    assert!(run.notes().iter().any(|n| n["kind"] == "missing-tool" && n["rule"] == RULE), "{run:?}");
+    assert!(run.notes().iter().any(|n| n["kind"] == "missing-tool" && n["about"] == RULE), "{run:?}");
 }
 
 #[test]

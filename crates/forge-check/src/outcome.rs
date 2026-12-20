@@ -3,7 +3,7 @@
 use std::time::Duration;
 
 use forge_core::ids::RuleId;
-use forge_core::output::{Finding, Note, NoteKind, NoteSubject};
+use forge_core::output::{Finding, Note, NoteKind};
 
 /// Why a candidate is the change's (08 Definitions, 08.41–08.49).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -55,32 +55,51 @@ pub enum Skip {
 }
 
 impl Skip {
-    /// The note it gives, if any (08.29).
-    pub fn note(&self, rule: &RuleId) -> Option<Note> {
-        let about = NoteSubject::Rule(rule.clone());
-        let note = |kind, text: String| Some(Note::new(kind, text).about(about.clone()));
+    /// The note it gives about `rule` (08.29). A run records it unless [`Skip::is_silent`]; the type service's absence
+    /// is recorded once per reason for every rule it skips ([`untyped`]).
+    pub fn note(&self, rule: &RuleId) -> Note {
+        let note = |kind, text: String| Note::new(kind, text).about(rule);
         match self {
-            Skip::Unavailable(n) => Some(n.clone().about(about)),
-            Skip::Unmet(None) => None,
-            Skip::Unmet(Some(text)) => note(NoteKind::NotEnforced, format!("skipped: {text}")),
-            Skip::BudgetSpent(after) => note(
+            Skip::Unavailable(n) => n.clone().about(rule),
+            Skip::Unmet(None) => note(NoteKind::NotEnforced, "skipped: its condition does not hold".to_owned()),
+            Skip::Unmet(Some(text)) | Skip::ByAction(text) => note(NoteKind::NotEnforced, format!("skipped: {text}")),
+            Skip::BudgetSpent(after) => not_checked(
                 NoteKind::ForgeFailure,
-                format!(
-                    "not checked: the run's time budget ran out after {}s, before this check finished",
-                    after.as_secs()
-                ),
-            ),
+                &format!("the run's time budget ran out after {}s, before this check finished", after.as_secs()),
+            )
+            .about(rule),
             Skip::CouldNotStart(why) => {
-                note(NoteKind::ForgeFailure, format!("not checked: the check could not start ({why})"))
+                not_checked(NoteKind::ForgeFailure, &format!("the check could not start ({why})")).about(rule)
             }
-            Skip::DoesNotCompile(why) => note(NoteKind::ForgeFailure, format!("not checked: {why}")),
-            Skip::NeedsTypeService(why) => {
-                note(NoteKind::NotEnforced, format!("not enforced: the type service is not available ({why})"))
-            }
-            Skip::ByAction(why) => note(NoteKind::NotEnforced, format!("skipped: {why}")),
+            Skip::DoesNotCompile(why) => not_checked(NoteKind::ForgeFailure, why).about(rule),
+            Skip::NeedsTypeService(why) => untyped(why, [rule]),
             Skip::Unserved(why) => note(NoteKind::ForgeFailure, format!("not checked at the base: {why}")),
         }
     }
+
+    /// Whether the run records no note for it: an unmet machine-fact `when` without `unmet` (04.12).
+    pub fn is_silent(&self) -> bool {
+        matches!(self, Skip::Unmet(None))
+    }
+}
+
+/// The note of what was not checked, and why (08.29): `forge-failure` when Forge could not check it (the budget, a
+/// start, a pattern that does not compile), `not-enforced` when a service cannot settle it here.
+pub(crate) fn not_checked(kind: NoteKind, why: &str) -> Note {
+    Note::new(kind, format!("not checked: {why}"))
+}
+
+/// The one note of the type service's absence for a reason, about no item, naming the rules it skips (08.29).
+pub(crate) fn untyped<'r>(why: &str, rules: impl IntoIterator<Item = &'r RuleId>) -> Note {
+    let rules: Vec<&str> = rules.into_iter().map(RuleId::as_str).collect();
+    Note::new(
+        NoteKind::NotEnforced,
+        format!(
+            "not enforced: the type service is not available ({why}); the rules whose matches need it are not checked: \
+             {}",
+            rules.join(", ")
+        ),
+    )
 }
 
 /// What a rule run that ran gave (08.30).

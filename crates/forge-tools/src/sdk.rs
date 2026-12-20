@@ -7,10 +7,10 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
-use forge_core::output::{Note, NoteKind, Severity};
+use forge_core::output::{Note, NoteKind};
 use forge_packs::ids::OpName;
 use forge_sdk::SdkError;
-use forge_sdk::action::{self as sdk, ActionRequest};
+use forge_sdk::action::ActionRequest;
 use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
@@ -47,7 +47,7 @@ impl Tools for PackTools<'_> {
         let id = ToolId::parse(&call.tool).map_err(|_| undeclared())?;
         let resolved = self.resolved.get(&id).cloned().ok_or_else(undeclared)?;
         let Ok(op) = OpName::parse(&call.op) else {
-            return Ok(skipped(&Note::new(
+            return Ok(ToolAnswer::Skipped(Note::new(
                 NoteKind::ForgeFailure,
                 format!("{} has no operation {:?}", call.tool, call.op),
             )));
@@ -58,16 +58,12 @@ impl Tools for PackTools<'_> {
         let args = if codes_reader && call.args.is_empty() { call.codes.clone() } else { call.args.clone() };
         match bind_resolved(self.specs, resolved, &OpCall { tool: id, op: op.clone(), args }) {
             Ok(bound) => self.run(req, call, &bound, &op),
-            Err(refusal) => Ok(skipped(&refusal.note())),
+            Err(refusal) => Ok(ToolAnswer::Skipped(refusal.note())),
         }
     }
 }
 
 /// A skipped call's answer: the note.
-fn skipped(note: &Note) -> ToolAnswer {
-    ToolAnswer::Skipped(sdk_note(note))
-}
-
 impl PackTools<'_> {
     /// Runs a call bound to its tool's operation `op`, and reads its output.
     fn run(&self, req: &ActionRequest, call: &ToolCall, bound: &BoundOp, op: &OpName) -> Result<ToolAnswer, SdkError> {
@@ -85,7 +81,7 @@ impl PackTools<'_> {
         let mut neutralise = None;
         if let Some(r) = &reader {
             if let Some(why) = write_files(req, r, call, &work, &mut placeholders)? {
-                return Ok(skipped(&Note::new(NoteKind::ForgeFailure, why)));
+                return Ok(ToolAnswer::Skipped(Note::new(NoteKind::ForgeFailure, why)));
             }
             if let Some(c) = r.copies.as_ref().filter(|c| !c.neutralise.is_empty()) {
                 let dir = copies.join(read_dir.unwrap_or_default());
@@ -114,9 +110,9 @@ impl PackTools<'_> {
         };
         let out = match bound.run(&self.runner, &inputs) {
             OpOutcome::Ran(out) => out,
-            OpOutcome::Usage(u) => return Ok(skipped(&u.note())),
-            OpOutcome::Failed(f) => return Ok(skipped(&f.note())),
-            OpOutcome::Unserved(why) => return Ok(skipped(&Note::new(NoteKind::NotEnforced, why))),
+            OpOutcome::Usage(u) => return Ok(ToolAnswer::Skipped(u.note())),
+            OpOutcome::Failed(f) => return Ok(ToolAnswer::Skipped(f.note())),
+            OpOutcome::Unserved(why) => return Ok(ToolAnswer::Skipped(Note::new(NoteKind::NotEnforced, why))),
         };
         let Some(reader) = reader else {
             let reason = bound.spec().failure(&out.stdout, &out.stderr);
@@ -140,7 +136,7 @@ impl PackTools<'_> {
         };
         let hits = match crate::read::read(&reader, &out, &ctx) {
             ReadOutcome::Hits(h) => h,
-            ReadOutcome::Skipped(n) => return Ok(skipped(&n)),
+            ReadOutcome::Skipped(n) => return Ok(ToolAnswer::Skipped(n)),
         };
         let kept = kept_codes(req, &reader)?;
         let found = hits
@@ -153,10 +149,7 @@ impl PackTools<'_> {
                 column: h.column,
                 code: h.code,
                 message: h.message,
-                severity: match h.severity {
-                    Severity::Error => sdk::Severity::Error,
-                    Severity::Advice => sdk::Severity::Advice,
-                },
+                severity: h.severity,
                 fields: h.fields,
             })
             .collect();
@@ -213,17 +206,4 @@ fn kept_codes(req: &ActionRequest, r: &Reader) -> Result<Option<Vec<String>>, Sd
 
 fn make_dir(dir: &Path) -> Result<(), SdkError> {
     std::fs::create_dir_all(dir).map_err(|source| SdkError::Io { path: PathBuf::from(dir), source })
-}
-
-/// A core note as the SDK's.
-fn sdk_note(n: &Note) -> sdk::Note {
-    let kind = match n.kind {
-        NoteKind::MissingTool => sdk::NoteKind::MissingTool,
-        NoteKind::NotEnforced => sdk::NoteKind::NotEnforced,
-        NoteKind::NotApplicable => sdk::NoteKind::NotApplicable,
-        NoteKind::Machine => sdk::NoteKind::Machine,
-        NoteKind::Config => sdk::NoteKind::Config,
-        NoteKind::ForgeFailure => sdk::NoteKind::ForgeFailure,
-    };
-    sdk::Note { kind, text: n.text.clone() }
 }

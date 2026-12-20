@@ -27,8 +27,7 @@ pub(crate) const NEVER_CHANGE: &str = "You never change the project's files.";
 /// 09.91.
 pub(crate) const TIME_UP: &str = "Time is up: end now with your answer as it stands.";
 /// 09.72.
-pub(crate) const STOPPED_AFTER_SHOWN: &str =
-    "Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.";
+pub(crate) const STOPPED_AFTER_SHOWN: &str = "Claude stopped with the Stop check's findings left after being shown them once; run claude-forge check to see them.";
 
 // ----- test packs -----
 

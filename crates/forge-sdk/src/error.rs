@@ -58,12 +58,7 @@ pub enum SdkError {
     /// A glob pack code wrote that does not compile.
     #[error(transparent)]
     Glob(forge_core::glob::GlobError),
-    /// A tool the request gives as unavailable.
-    #[error("the tool {tool} is unavailable: {why}")]
-    ToolUnavailable {
-        /// The tool.
-        tool: String,
-        /// Why.
-        why: String,
-    },
+    /// A tool the request gives as unavailable, with its note (06.29).
+    #[error("{0}")]
+    ToolUnavailable(forge_core::output::Note),
 }

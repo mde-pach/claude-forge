@@ -7,7 +7,7 @@ use std::sync::OnceLock;
 
 use fancy_regex::Regex;
 use forge_core::ids::ToolId;
-use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Position, Severity};
+use forge_core::output::{Finding, Location, Position, Severity};
 use forge_core::shell::quote;
 use forge_core::world::proc::{ExitStatus, Invocation};
 use forge_tools::{OpCall, OpInputs};
@@ -92,13 +92,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, script: Script<'_>, budget: Bu
         ExitStatus::Exited(status) | ExitStatus::Signalled(status) => {
             // what its output says, never a line picked by position (06.73)
             let why = forge_core::failure::reason(&out.stderr_text(), &stdout, None);
-            Ended::Failed(
-                Note::new(
-                    NoteKind::ForgeFailure,
-                    format!("{}: the shell command exited {status} ({why})", job.rule.id),
-                )
-                .about(NoteSubject::Rule(job.rule.id.clone())),
-            )
+            Ended::Failed(super::action::failure(job, format!("the shell command exited {status} ({why})")))
         }
     };
     Performed { ended, command, notes: Vec::new() }

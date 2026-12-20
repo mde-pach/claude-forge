@@ -15,7 +15,7 @@ mod tree;
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::keypath::Segments;
-use forge_core::output::{Finding, Location, Note, NoteSubject, Severity};
+use forge_core::output::{Finding, Location, Note, Severity};
 use forge_packs::model::items::SetupStep;
 use forge_packs::model::keys::{KeyAssert, KeyCheck, Keys, Pick};
 use forge_tools::config::Within;
@@ -93,7 +93,7 @@ pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
     let origin = exec.self_origin();
     let candidates: Vec<Candidate> = findings.into_iter().map(|finding| Candidate { finding, origin }).collect();
     let mut done = Done::of(RuleRun::Ran(if candidates.is_empty() { Ran::Clean } else { Ran::Found(candidates) }));
-    done.notes = notes.into_iter().map(|n| n.about(NoteSubject::Rule(job.rule.id.clone()))).collect();
+    done.notes = notes.into_iter().map(|n| n.about(&job.rule.id)).collect();
     done
 }
 

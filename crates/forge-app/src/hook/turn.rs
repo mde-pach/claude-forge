@@ -5,6 +5,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_check::{AdviceLedger, ApprovedTests, AtTurnStart, TurnStart};
+use forge_core::PROGRAM;
 use forge_core::output::{Note, NoteKind};
 use forge_guard::TurnChanges;
 use serde::{Deserialize, Serialize};
@@ -338,12 +339,15 @@ pub(crate) struct StopStep {
     pub notes: Vec<Note>,
 }
 
-const SHOWN_ONCE: &str =
-    "Claude stopped with the Stop check's findings left after being shown them once; run forge check to see them.";
+fn shown_once() -> String {
+    format!(
+        "Claude stopped with the Stop check's findings left after being shown them once; run {PROGRAM} check to see them."
+    )
+}
 
 fn gave_up(n: u32) -> String {
     format!(
-        "The Stop check failed {n} times in one turn, so Claude was let stop with the failures left; run forge check to see them."
+        "The Stop check failed {n} times in one turn, so Claude was let stop with the failures left; run {PROGRAM} check to see them."
     )
 }
 
@@ -381,7 +385,7 @@ pub(crate) fn on_stop(
     } else {
         match stops.outcomes.get(input.tree) {
             Some(StopOutcome::Passed | StopOutcome::Advised) => Some(None),
-            Some(StopOutcome::Failed { .. }) => Some(Some(SHOWN_ONCE.to_owned())),
+            Some(StopOutcome::Failed { .. }) => Some(Some(shown_once())),
             None if stops.blocks >= input.budgets.stop_blocks => Some(Some(gave_up(stops.blocks))),
             None => None,
         }

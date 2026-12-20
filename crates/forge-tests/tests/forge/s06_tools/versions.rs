@@ -163,7 +163,7 @@ fn s06_42_b_status_names_the_rules_an_uncovered_version_leaves_unenforced() {
     let run = p.forge(["status"]);
 
     run.success().stdout_has(&format!(
-        "gg {v}: no Forge tool file covers it (Forge drives gg 99.0.0 and later): t/no-todo not enforced"
+        "no Forge tool file covers gg {v} (Forge drives gg 99.0.0 and later): t/no-todo not enforced"
     ));
 }
 

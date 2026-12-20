@@ -15,7 +15,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::{RuleId, ToolId};
-use forge_core::output::{Finding, Location, Note, NoteKind, NoteSubject, Position, Severity};
+use forge_core::output::{Finding, Location, Note, NoteKind, Position, Severity};
 use forge_packs::model::support::Errors;
 pub use forge_packs::model::tool_diagnostics::Diagnostics;
 pub use forge_packs::model::tool_reader::{
@@ -188,7 +188,7 @@ pub struct ReadContext<'a> {
 
 impl ReadContext<'_> {
     fn note(&self, kind: NoteKind, text: String) -> Note {
-        Note::new(kind, text).about(NoteSubject::Tool(self.tool.clone()))
+        Note::new(kind, text).about(self.tool)
     }
 
     fn render(&self, template: &str, fields: &BTreeMap<String, String>) -> String {

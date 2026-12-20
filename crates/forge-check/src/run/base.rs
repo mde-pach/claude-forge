@@ -1,7 +1,7 @@
 //! Comparisons with a base (08.15–08.18, 08.43, 08.44): the branch's change for `base: branch` enforcements, and a
 //! `run` whose findings are only in unchanged files run again on a copy of the base tree.
 
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{Note, NoteKind};
 use forge_packs::model::items::{Action, BaseRef, Enforcement, FilesVia, RunCheck};
 use forge_packs::model::support::RoleMarker;
 
@@ -61,13 +61,11 @@ impl<'c> Check<'_, '_, 'c> {
         let Some(change) = exec.coverage.change() else {
             return;
         };
-        let about = NoteSubject::Rule(job.rule.id.clone());
+        let about = &job.rule.id;
         let base = change.base.label();
         let rerun = self.rerun_at_base(exec, tree, change, job).and_then(|d| match d.run {
             RuleRun::Ran(Ran::Found(b)) => Ok(b),
-            RuleRun::Skipped(skip) => {
-                Err(skip.note(&job.rule.id).map_or_else(|| "it did not run there".to_owned(), |n| n.text))
-            }
+            RuleRun::Skipped(skip) => Err(skip.note(&job.rule.id).text),
             RuleRun::Ran(_) | RuleRun::NotDue | RuleRun::NotApplicable => Ok(Vec::new()),
         });
         match rerun {
@@ -259,7 +257,7 @@ pub(super) fn mapped_are_the_changes(job: &Job<'_>, done: &mut Done) {
 /// The note of a run that could not be compared with the change's base, and what counts instead.
 fn not_compared(change: &crate::change::Change, job: &Job<'_>, why: &str, counts: &str) -> Note {
     Note::new(NoteKind::ForgeFailure, format!("could not be compared with {}: {why}; {counts}", change.base.label()))
-        .about(NoteSubject::Rule(job.rule.id.clone()))
+        .about(&job.rule.id)
 }
 
 /// What a candidate is compared by with a base run's (08.43): its text with digits removed (`format`, `lint`), or
@@ -288,9 +286,7 @@ pub(super) type BaseTreeCell = std::cell::OnceCell<Result<crate::base_tree::Base
 pub(super) fn branch_stood_in(planned: &mut [Planned<'_>], text: &str) {
     for p in planned.iter_mut().filter(|p| branch_based(&p.job)) {
         if let Some(done) = p.done.as_mut().filter(|d| d.run.counts_as_checked()) {
-            done.notes.push(
-                Note::new(NoteKind::NotEnforced, text.to_owned()).about(NoteSubject::Rule(p.job.rule.id.clone())),
-            );
+            done.notes.push(Note::new(NoteKind::NotEnforced, text.to_owned()).about(&p.job.rule.id));
         }
     }
 }

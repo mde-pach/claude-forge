@@ -3,7 +3,7 @@
 use std::io::{BufRead, IsTerminal, Write};
 use std::sync::Mutex;
 
-use forge_app::port::{Out, Prompt, Question, Reply, StdoutClosed, Terminal, Tour};
+use forge_app::port::{Out, Prompt, Question, Reply, StdoutClosed, Terminal, Tour, person_text};
 
 /// A line held while the tour has the terminal (10.79): for stdout or for the person.
 enum Held {
@@ -48,11 +48,6 @@ fn held(line: Held) -> Option<Held> {
     }
 }
 
-/// Prefixes every line of `text` with `forge: ` (11.13).
-pub(crate) fn person_lines(text: &str) -> String {
-    text.lines().map(|l| format!("forge: {l}\n")).collect()
-}
-
 /// stdout for reports, stderr for the person.
 #[derive(Debug, Clone, Copy, Default)]
 pub(crate) struct Std;
@@ -70,7 +65,7 @@ impl Out for Std {
         let Some(Held::Person(line)) = held(Held::Person(line.to_owned())) else {
             return;
         };
-        let _ = std::io::stderr().lock().write_all(person_lines(&line).as_bytes());
+        let _ = std::io::stderr().lock().write_all(format!("{}\n", person_text(&line)).as_bytes());
     }
 }
 
@@ -87,7 +82,7 @@ impl Console {
 
     fn show(text: &str) {
         let mut err = std::io::stderr().lock();
-        let _ = err.write_all(format!("forge: {text} ").as_bytes());
+        let _ = err.write_all(format!("{} ", person_text(text)).as_bytes());
         let _ = err.flush();
     }
 }

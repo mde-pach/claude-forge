@@ -345,7 +345,7 @@ fn s08_27_a_rule_run_that_is_not_due_says_nothing() {
 
     run.success();
     run.not_ran("t/lint");
-    assert!(!run.notes().iter().any(|n| n["rule"] == "t/lint"), "{run:?}");
+    assert!(!run.notes().iter().any(|n| n["about"] == "t/lint"), "{run:?}");
 }
 
 #[test]
@@ -382,7 +382,7 @@ fn s08_29_a_rule_run_of_an_unavailable_tool_is_skipped_not_failed() {
 
     run.success();
     run.not_ran(RULE);
-    assert!(run.notes().iter().any(|n| n["rule"] == RULE), "{run:?}");
+    assert!(run.notes().iter().any(|n| n["about"] == RULE), "{run:?}");
 }
 
 #[test]
@@ -830,7 +830,7 @@ fn s08_66_a_check_runs_only_at_the_triggers_its_entry_names() {
 
     let notes_of = |run: &forge_tests::Run| -> usize {
         let notes = run.json()["notes"].as_array().cloned().unwrap_or_default();
-        notes.iter().filter(|n| n["rule"] == "t/fresh").count()
+        notes.iter().filter(|n| n["about"] == "t/fresh").count()
     };
     let (whole, change) = (p.check_all(), p.check_changed());
 

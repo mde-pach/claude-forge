@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use forge_capabilities::HookCall;
 use forge_core::output::{Note, NoteKind};
 use forge_core::relpath::{normalize_lexically, relative_to};
+use forge_core::text::paragraphs;
 
 use super::{Ctx, Decision, Effect, EnvFile, PersonalLayer, Terminal, TypesEffect, capability_effects, failed};
 use crate::hook::budgets::Budgets;
@@ -27,11 +28,6 @@ pub(super) fn applied_project<'a>(ctx: &Ctx<'a>) -> Option<&'a Project> {
 /// The capability trigger call of this hook call.
 pub(super) fn hook_call<'a>(ctx: &Ctx<'a>, call: Option<&'a Call>) -> HookCall<'a> {
     HookCall { event: &ctx.env.claude_event, tool: call.map(|c| c.name.as_str()), input: &ctx.env.raw }
-}
-
-pub(super) fn join(parts: impl IntoIterator<Item = Option<String>>) -> Option<String> {
-    let parts: Vec<String> = parts.into_iter().flatten().filter(|p| !p.trim().is_empty()).collect();
-    (!parts.is_empty()).then(|| parts.join("\n\n"))
 }
 
 /// The repository facts SessionStart gives: the branch, the changed files and the last commits (09.24).
@@ -73,14 +69,16 @@ fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> 
             PersonalLayer::Option(tool, arg, path) => options.push(format!("run {tool} with {arg} {path}")),
         }
     }
-    let options = join([said, (!options.is_empty()).then(|| options.join("\n"))]);
+    let options = paragraphs([said, Some(options.join("\n"))].into_iter().flatten());
     let told = match ctx.fixed.settings.env_file {
         _ if exports.is_empty() => options,
         EnvFile::Given => {
             effects.push(Effect::Export(exports));
             options
         }
-        EnvFile::Absent => join([options, Some(format!("Run commands with:\n{}", exports.join("\n")))]),
+        EnvFile::Absent => {
+            paragraphs([options, Some(format!("Run commands with:\n{}", exports.join("\n")))].into_iter().flatten())
+        }
     };
     if !plan.type_units.is_empty() {
         effects.push(Effect::Types(TypesEffect::Start(plan.type_units.clone())));
@@ -101,7 +99,7 @@ fn session_line(notes: Vec<forge_core::output::Note>) -> Option<String> {
         }
     }
     if waiting.len() > 2 {
-        lines.push(format!("Forge: and {} more (forge status)", waiting.len() - 2));
+        lines.push(format!("Forge: and {} more ({} status)", waiting.len() - 2, forge_core::PROGRAM));
     }
     (!lines.is_empty()).then(|| lines.join("\n"))
 }
@@ -112,7 +110,7 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
     if applied_project(ctx).is_none() {
         return Decision::of(Response::Start { context: None, message: launcher });
     }
-    let message = join_lines([launcher, session_line(ctx.ports.waiting_notes())]);
+    let message = paragraphs([launcher, session_line(ctx.ports.waiting_notes())].into_iter().flatten());
     let mut effects = vec![Effect::Sweep];
     let facts = match ctx.ports.summary() {
         Ok(s) => Some(git_facts(&s, ctx.fixed.budgets)),
@@ -132,7 +130,8 @@ pub(super) fn session_start(ctx: &Ctx<'_>, source: StartSource) -> Decision {
             None
         }
     };
-    Decision::of(Response::Start { context: join([facts, path_lines, compacted]), message }).with(effects)
+    Decision::of(Response::Start { context: paragraphs([facts, path_lines, compacted].into_iter().flatten()), message })
+        .with(effects)
 }
 
 /// UserPromptSubmit (09.32–09.40).
@@ -225,10 +224,4 @@ pub(super) fn notification(ctx: &Ctx<'_>, message: &str) -> Decision {
 /// A note of kind `machine`.
 pub(super) fn machine(text: impl Into<String>) -> Effect {
     Effect::Note(Note::new(NoteKind::Machine, text))
-}
-
-/// The texts given, one after the other on their own lines; `None` when none is.
-fn join_lines(parts: [Option<String>; 2]) -> Option<String> {
-    let parts: Vec<String> = parts.into_iter().flatten().collect();
-    (!parts.is_empty()).then(|| parts.join("\n"))
 }

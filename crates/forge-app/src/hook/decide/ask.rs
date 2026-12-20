@@ -50,7 +50,7 @@ fn person_reason(ctx: &Ctx<'_>, concern: &str, review: Option<&str>, rule: &str)
     }
     let mut lines = vec![concern.to_owned()];
     lines.extend(review.map(str::to_owned));
-    lines.push(format!("forge: {rule}"));
+    lines.push(crate::port::person_text(rule));
     lines.join("\n")
 }
 

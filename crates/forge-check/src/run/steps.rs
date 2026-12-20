@@ -6,7 +6,6 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use forge_core::ids::RuleId;
-use forge_core::output::{Note, NoteKind, NoteSubject};
 use forge_model::ScopePath;
 use forge_packs::model::items::Action;
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
@@ -132,10 +131,7 @@ impl<'c> Check<'_, '_, 'c> {
             .map(|job| {
                 std::panic::catch_unwind(std::panic::AssertUnwindSafe(|| exec::run(exec, job))).unwrap_or_else(|_| {
                     let mut d = Done::of(RuleRun::Ran(Ran::Clean));
-                    d.notes.push(
-                        Note::new(NoteKind::ForgeFailure, format!("{}: the check broke", job.rule.id))
-                            .about(NoteSubject::Rule(job.rule.id.clone())),
-                    );
+                    d.notes.push(crate::exec::action::failure(job, "the check broke".to_owned()));
                     d
                 })
             })

@@ -436,7 +436,7 @@ fn s05_44_a_refused_key_selects_nothing_and_leaves_one_config_note() {
 
     let notes = p.take_notes_of("config");
     assert_eq!(notes.len(), 1, "{notes:#?}");
-    assert!(notes[0]["text"].to_string().contains("forge apply --user"), "{notes:#?}");
+    assert!(notes[0]["text"].to_string().contains("claude-forge apply --user"), "{notes:#?}");
 }
 
 #[test]

@@ -57,19 +57,21 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.9** A hook records its notes in the repository's state (chapter 12); `forge status` (text) and `forge apply` print
   them and then clear them; a report printed as JSON, the SessionStart message (09.113) and `forge statusline`
   read them and clear none.
-- **11.10** A note recorded again with the same kind, `about` and text replaces the earlier one: a hook repeated a
-  hundred times leaves one note, and two different failures about one item are two notes.
+- **11.10** A note recorded again with the same kind, `about` and text replaces the earlier one and is the newest
+  (the last): a hook repeated a hundred times leaves one note, and two different failures about one item are two
+  notes. Every list of notes keeps this one rule: a run's, the notes file (09 Formats), a server's (06.118).
 
 - **11.40** A note may carry a next step: `claude`, with the sentence the person can give Claude to fix it, or
   `person`, with the command the person runs. A `missing-tool` note about a tool the project's environment lacks
   (06's `<label> is not installed`) carries `claude`: `install this project's development dependencies (<label> is
   missing here)`; one about a Forge pin not installed carries `person`: `forge apply`. Every other note carries
-  none. A report prints a note's step on the line under it: `  next: tell Claude: "<sentence>"` or
-  `  next: run <command>`.
+  none. A note's step is printed on the line under it, two spaces further in: `next: tell Claude: "<sentence>"` or
+  `next: run <command>` (in a report `    next: …` under `  <about>: <text>`; on stderr `forge:   next: …` under
+  `forge: note: …`).
 - **11.41** Forge never sends a next step to the agent: the person gives the sentence, or runs the command.
-- **11.42** The session line is `Forge: <text>` for each of the first two notes (newest first, `not-applicable`
-  left out), each followed by its next step as `forge status` prints it, then `Forge: and <n> more (forge status)`
-  when more wait.
+- **11.42** The session line is `Forge: <about>: <text>` (`Forge: <text>` for a note about no item) for each of the
+  first two notes (newest first, `not-applicable` left out), each followed by its next step on the line under it,
+  `  next: …`, then `Forge: and <n> more (forge status)` when more wait.
 ### Capabilities
 
 - **11.11** A capability reaches the agent only as added context at a trigger (chapter 05): its text (`inject`), or
@@ -83,6 +85,10 @@ report of `forge check`, the exit codes, and every command and flag.
 - **11.14** An error is one line on stderr, `forge: <error>`, and the command exits 2 (or 1 when 11.31 says so).
 - **11.15** Help and `--version` name the program as it was invoked (`forge` or `claude-forge`). They go through
   the version launcher (11.35) like any command, so they show the Forge that would run.
+- **11.46** A command a text tells the person to run (a next step, an advice, a heading's hint, a launcher's note) is
+  written with the program name every install puts on the search path, `claude-forge` (12.5): this spec writes
+  `forge` for short (`(forge status)` prints `(claude-forge status)`). The `forge: ` prefix of 11.13 and the
+  status line's `forge` label are not commands and stay as they are.
 - **11.16** A command whose stdout is closed early (`forge status | head`) ends quietly with exit 141.
 
 ### The report
@@ -117,8 +123,8 @@ report of `forge check`, the exit codes, and every command and flag.
   (`  <text>` for a note about no item); nothing when there is none.
 - **11.26** With `--json`, `forge check` prints one object: `status` (the run status after 08.6's last row: `pass`, `fail`, `not-run`), `exit`,
   `findings` (each `rule`, `severity`, `path`, `line`, `message`, `agent_text`; `column` and `code` when known;
-  `related`, a list of `{path, line, column?}`, when the finding has related locations), `notes` (each `kind`, `rule`,
-  `text`), `ran` (the rules whose enforcements ran) and `timings_ms` (`forge`, `tools`).
+  `related`, a list of `{path, line, column?}`, when the finding has related locations), `notes` (each a `<note>`
+  of Formats: `kind`, `about`, `text`, `next` when it has one), `ran` (the rules whose enforcements ran) and `timings_ms` (`forge`, `tools`).
 - **11.27** A rule whose enforcements did not run (a missing tool, a condition that does not hold) is not in `ran`.
 - **11.28** The full report's text (`--all`) starts with `Full report: <n> errors, <n> advice, from <n> rules, in
   <n> files.` and `Ran: <n> rules, <n> passed: <rules>`; then `Not covered (install what is missing, then run it
@@ -174,7 +180,8 @@ report of `forge check`, the exit codes, and every command and flag.
   `workspace.current_dir`) and prints one line for the person, the first that holds: `forge ✗ stop blocked` (the
   session's last Stop blocked), `forge ✗ findings left (forge check)` (its last Stop let the turn end with
   findings, 09.72 or 09.73), `forge ⚠ failed (forge status)` (a `forge-failure` note waits), `forge ◐ <n> not
-  checked here` (`<n>` distinct items of waiting `missing-tool` and `not-enforced` notes), else `forge ●`. Outside a project Forge
+  checked here` (`<n>` distinct items of waiting notes 11.28 lists as `Not covered`: `missing-tool` and
+  `not-enforced` ones, a `forge-failure` having said `failed` first), else `forge ●`. Outside a project Forge
   applied, it prints nothing. It reads only the session store and the notes file, never plans, clears nothing,
   and exits 0.
 - **11.44** Forge never writes Claude Code's `statusLine` setting: it is the person's; `forge statusline` is a
@@ -305,7 +312,8 @@ A change's `path` is the file's path, followed by ` (this machine, not committed
 `ownership` is one of `owned`, `entry`, `block`, `included`, `runtime`; `kind` is its edits joined by `, `, each
 `write`, `delete`, `add <key>`, `remove <key>`, `add <manager> block`, `remove <manager> block`, `add <tool>
 include`, `remove <tool> include` or `delete runtime directory`; `diff` is the file's unified diff. `forge check --json`'s notes are
-`{"kind", "rule", "text", "next"?}` (11.26), `rule` being the same id as `about`.
+`<note>`s too (11.26): every note Forge writes as JSON or stores (the notes file, 09 Formats; an action response, 08
+Formats) has this one form.
 
 ### Environment
 

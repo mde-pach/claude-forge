@@ -233,9 +233,7 @@ fn served(c: &Checker<'_, '_, '_>, rule: &forge_packs::model::items::Rule) -> bo
 /// never the value's Debug form.
 fn skipped(result: &RunResult, rule: &RuleId) -> Option<String> {
     result.rule_runs.iter().find_map(|r| match &r.run {
-        RuleRun::Skipped(s) if &r.rule == rule => {
-            Some(s.note(rule).map_or_else(|| "skipped: its condition does not hold".to_owned(), |n| n.text))
-        }
+        RuleRun::Skipped(s) if &r.rule == rule => Some(s.note(rule).text),
         _ => None,
     })
 }

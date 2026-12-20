@@ -4,7 +4,6 @@ use std::collections::BTreeSet;
 
 use forge_apply::record::Recorded;
 use forge_capabilities::{Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
-use forge_core::output::Note;
 use forge_core::world::env::Switch;
 use forge_model::{Inactivity, Placement, ProjectSays};
 use forge_packs::model::values::Polarity;
@@ -199,12 +198,7 @@ impl Sources<'_, '_, '_> {
                 | forge_services::lifecycle::State::GaveUp { why } => Some(why.clone()),
                 _ => None,
             };
-            out.push(ServerLine {
-                name: name.to_string(),
-                state: (&state).into(),
-                why,
-                notes: status.notes.into_iter().map(|t| Note::new(forge_core::output::NoteKind::Machine, t)).collect(),
-            });
+            out.push(ServerLine { name: name.to_string(), state: (&state).into(), why, notes: status.notes });
         }
         out
     }
@@ -230,7 +224,7 @@ impl Sources<'_, '_, '_> {
             Some(state) => CommitCheck { installed: true, state },
             None if proposed => CommitCheck {
                 installed: false,
-                state: "not installed (forge apply --pre-commit installs it)".to_owned(),
+                state: format!("not installed ({} apply --pre-commit installs it)", forge_core::PROGRAM),
             },
             None => CommitCheck {
                 installed: false,
@@ -245,6 +239,9 @@ impl Sources<'_, '_, '_> {
         };
         let branch = self.ctx.world.git.repo(root).default_branch().ok().flatten().unwrap_or_else(|| "main".to_owned());
         let branch = branch.strip_prefix("origin/").unwrap_or(&branch).to_owned();
-        vec![format!("claude-forge check --since origin/{branch}"), "claude-forge check --all".to_owned()]
+        vec![
+            format!("{} check --since origin/{branch}", forge_core::PROGRAM),
+            format!("{} check --all", forge_core::PROGRAM),
+        ]
     }
 }

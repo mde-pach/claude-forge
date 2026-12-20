@@ -6,7 +6,7 @@ use std::path::{Path, PathBuf};
 
 use forge_core::glob::{Dialect, Globs};
 use forge_core::ids::ToolId;
-use forge_core::output::{Finding, Note, NoteKind, NoteSubject};
+use forge_core::output::{Finding, Note, NoteKind};
 use forge_tools::OpCall;
 use forge_tools::read::{Diagnostics, Each, FilesFrom, Reader, ReportFile, WrittenFrom};
 
@@ -55,7 +55,7 @@ pub(super) fn tool_op(exec: &Exec<'_>, job: &Job<'_>, call: &OpCall, budget: Bud
     let (files, mut notes) = reader_files(job, reader, files);
     // what the resolution says of the tool in the unit: a declared tool not installed, a provider that gave nothing
     // (06.20, 06.151)
-    let about = |t: &String| Note::new(NoteKind::Machine, t.clone()).about(NoteSubject::Rule(job.rule.id.clone()));
+    let about = |t: &String| Note::new(NoteKind::Machine, t.clone()).about(&job.rule.id);
     notes.extend(bound.resolved().notes.iter().map(about));
     let groups = groups(job, reader.map(|r| r.each), &files);
     // 06.161: a reader taking the rule's files with none of them has nothing to read; run with none, the tool would
@@ -165,7 +165,7 @@ fn drop_uninstalled(
                 "dependencies are not installed in the environment Forge type-checks with: {list}; their imports are not checked until they are"
             ),
         )
-        .about(NoteSubject::Rule(job.rule.id.clone()))
+        .about(&job.rule.id)
     })
 }
 
@@ -199,7 +199,7 @@ fn reader_files(job: &Job<'_>, reader: Option<&Reader>, given: &[String]) -> (Ve
                 return true;
             };
             let text = forge_core::template::fill(says, &[("file", &job.unit.relative(f))]);
-            notes.push(Note::new(NoteKind::NotEnforced, text).about(NoteSubject::Rule(job.rule.id.clone())));
+            notes.push(Note::new(NoteKind::NotEnforced, text).about(&job.rule.id));
             false
         })
         .collect();

@@ -6,7 +6,7 @@ pub(crate) mod sources;
 mod text;
 pub(crate) mod unified;
 
-pub(crate) use text::diff_text;
+pub(crate) use text::{diff_text, note_lines};
 
 use forge_core::output::Note;
 use serde::Serialize;
@@ -380,9 +380,9 @@ fn keep<T: Clone>(v: &[T], f: impl Fn(&T) -> bool) -> Vec<T> {
 }
 
 impl Section {
-    /// Only its entries about an item (`is` says which ids are), for `forge explain` (11.21). `None`: the section is
-    /// not about items, or has no entry about this one.
-    fn about(&self, item: &str, is: impl Fn(&str) -> bool) -> Option<Section> {
+    /// Only its entries about an item (`is` says which ids are), for `forge explain` (11.21), and the version
+    /// launcher's note (11.8). `None`: the section is not about items, or has no entry about this one.
+    fn about(&self, item: &str, is: impl Fn(&str) -> bool, launcher: Option<&Note>) -> Option<Section> {
         let s = match self {
             Section::Packs(v) => Section::Packs(keep(v, |p| is(p.id()) || item.starts_with(&format!("{}/", p.id())))),
             Section::Rules(v) => Section::Rules(keep(v, |x| is(&x.id))),
@@ -402,7 +402,9 @@ impl Section {
             }),
             Section::Audits(v) => Section::Audits(keep(v, |x| is(&x.rule))),
             Section::Moves(v) => Section::Moves(keep(v, |x| is(&x.id))),
-            Section::Notes(v) => Section::Notes(keep(v, |n| n.subject.as_ref().is_some_and(|s| is(s.as_str())))),
+            Section::Notes(v) => Section::Notes(keep(v, |n| {
+                n.about.as_ref().is_some_and(|s| is(s.as_str())) || launcher.is_some_and(|l| l == n)
+            })),
             _ => return None,
         };
         // Empty when every list in it is: its JSON holds no item.
@@ -461,10 +463,10 @@ impl Report {
     }
 
     /// Only the entries about `item` (a pack, rule, policy, capability or setup id), sections without one left out:
-    /// `forge explain` (11.21). A pack's entries include its items'.
-    pub fn about(&self, item: &str) -> Report {
+    /// `forge explain` (11.21). A pack's entries include its items'; the version launcher's note stays (11.8).
+    pub fn about(&self, item: &str, launcher: Option<&Note>) -> Report {
         let pack_prefix = format!("{item}/");
         let is = |id: &str| id == item || id.starts_with(&pack_prefix);
-        Report(self.0.iter().filter_map(|s| s.about(item, is)).collect())
+        Report(self.0.iter().filter_map(|s| s.about(item, is, launcher)).collect())
     }
 }

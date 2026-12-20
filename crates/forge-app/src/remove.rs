@@ -5,6 +5,7 @@ use std::path::PathBuf;
 
 use forge_apply::record::Recorded;
 use forge_apply::{Actual, Bases, Change, ChangeSet, Desired, Record, Stores, diff};
+use forge_core::output::{Note, NoteKind};
 use forge_core::world::World;
 use forge_tools::format::Unformatted;
 
@@ -88,9 +89,12 @@ pub fn remove(ctx: &Context<'_>, flags: RemoveFlags) -> Result<Exit, AppError> {
     if stores == Stores::Shared
         && let Some(machine) = bases.machine_record()
     {
-        ctx.out.tell(&format!(
-            "note: this machine has no record of what forge added here; the files {} would list are left as they are",
-            machine.display()
+        ctx.out.note(&Note::new(
+            NoteKind::Machine,
+            format!(
+                "this machine has no record of what forge added here; the files {} would list are left as they are",
+                machine.display()
+            ),
         ));
     }
     if flags.dry_run {

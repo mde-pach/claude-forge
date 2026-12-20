@@ -122,7 +122,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
                     if let (None, Some(session)) = (&hold, holder) {
                         hold = client.hold(session).ok();
                     }
-                    notes.extend(n.into_iter().filter(|n| !notes.contains(n)).collect::<Vec<_>>());
+                    n.into_iter().for_each(|n| forge_core::output::record(&mut notes, n));
                 }
                 Err(ServiceError::Disabled) => {}
                 Err(e) => notes.push(Note::new(forge_core::output::NoteKind::Machine, e.to_string())),

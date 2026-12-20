@@ -29,7 +29,7 @@ pub struct Health {
     pub fingerprint: Fingerprint,
     /// What its supervision said for the person since it started (06.118): `forge status` shows it.
     #[serde(default)]
-    pub notes: Vec<String>,
+    pub notes: Vec<forge_core::output::Note>,
 }
 
 #[derive(Deserialize)]

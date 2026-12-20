@@ -14,7 +14,7 @@ pub(crate) mod tools;
 use forge_sdk::Ports;
 use forge_sdk::SdkError;
 use forge_sdk::action::{
-    ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Location, Note, NoteKind, Severity,
+    ActionRequest, ActionResponse, Attribution, Candidate, Change, Coverage, Location, Note, Severity,
 };
 use forge_sdk::files::FileView;
 use forge_sdk::setup::{SetupRequest, SetupResponse};
@@ -71,9 +71,7 @@ impl ExtError {
     /// The response a check gives for it: a skip for a tool that is not here, else a `forge-failure` note.
     fn into_response(self) -> ActionResponse {
         match self {
-            ExtError::Sdk(SdkError::ToolUnavailable { tool, why }) => {
-                ActionResponse::skipped(format!("{tool} is unavailable: {why}"))
-            }
+            ExtError::Sdk(SdkError::ToolUnavailable(n)) => ActionResponse::unavailable(n),
             ExtError::Skipped(n) => ActionResponse::ran(Vec::new(), Attribution::ByFile).with_note(n),
             other => ActionResponse::failure(&other),
         }
@@ -240,11 +238,6 @@ impl<'a> Call<'a> {
 /// A candidate at `location`.
 pub(crate) fn candidate(location: Location, message: impl Into<String>, severity: Severity) -> Candidate {
     Candidate { location, message: message.into(), code: None, severity }
-}
-
-/// A note of `kind`.
-pub(crate) fn note(kind: NoteKind, text: impl Into<String>) -> Note {
-    Note { kind, text: text.into() }
 }
 
 /// One call of a setup action: its request and a view of the unit. Setup actions propose; they run nothing.

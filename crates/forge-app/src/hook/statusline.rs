@@ -4,6 +4,7 @@
 use std::collections::BTreeSet;
 use std::path::PathBuf;
 
+use forge_core::PROGRAM;
 use forge_core::output::NoteKind;
 use forge_core::world::World;
 use serde_json::Value;
@@ -30,15 +31,16 @@ pub fn statusline(world: &World, input: &[u8]) -> String {
     let last = scope.store.load().map(|s| s.turn.last_stop()).unwrap_or_default();
     let notes = scope.notes.read();
     let has = |kind: NoteKind| notes.iter().any(|n| n.kind == kind);
-    let unchecked: BTreeSet<String> = notes
+    // the items not covered here, each once; with a forge-failure waiting, the line says failed first (11.43)
+    let unchecked: BTreeSet<&str> = notes
         .iter()
-        .filter(|n| matches!(n.kind, NoteKind::MissingTool | NoteKind::NotEnforced))
-        .map(|n| n.subject.as_ref().map_or_else(|| n.text.clone(), ToString::to_string))
+        .filter(|n| n.kind.uncovered())
+        .map(|n| n.about.as_ref().map_or(n.text.as_str(), |s| s.as_str()))
         .collect();
     let line = match last {
         LastStop::Blocked => "forge ✗ stop blocked".to_owned(),
-        LastStop::Left => "forge ✗ findings left (forge check)".to_owned(),
-        LastStop::Clear if has(NoteKind::ForgeFailure) => "forge ⚠ failed (forge status)".to_owned(),
+        LastStop::Left => format!("forge ✗ findings left ({PROGRAM} check)"),
+        LastStop::Clear if has(NoteKind::ForgeFailure) => format!("forge ⚠ failed ({PROGRAM} status)"),
         LastStop::Clear if !unchecked.is_empty() => format!("forge ◐ {} not checked here", unchecked.len()),
         LastStop::Clear => "forge ●".to_owned(),
     };

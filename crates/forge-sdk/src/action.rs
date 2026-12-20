@@ -8,7 +8,7 @@ use std::path::PathBuf;
 
 use forge_core::glob::{Dialect, Glob};
 use forge_core::ids::RuleId;
-use forge_core::output;
+pub use forge_core::output::{NextBy, Note, NoteKind, NoteSubject, Severity};
 use schemars::JsonSchema;
 use serde::{Deserialize, Serialize};
 use serde_json::{Map, Value};
@@ -20,25 +20,6 @@ use crate::ports::Ports;
 /// A `check`'s code: the request, the ports → the response. It never panics on its inputs and never fails a run by
 /// its own failure (08.60): it answers a skip or a `forge-failure` note.
 pub type CheckFn = fn(&ActionRequest, &Ports<'_>) -> ActionResponse;
-
-/// How much a candidate weighs.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum Severity {
-    /// It blocks (subject to the run's disposition).
-    Error,
-    /// It never blocks alone.
-    Advice,
-}
-
-impl From<Severity> for output::Severity {
-    fn from(s: Severity) -> output::Severity {
-        match s {
-            Severity::Error => output::Severity::Error,
-            Severity::Advice => output::Severity::Advice,
-        }
-    }
-}
 
 /// The rule whose action this is.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
@@ -221,10 +202,10 @@ impl From<Coverage> for Option<Change> {
 pub enum ToolSlot {
     /// It runs as this command line.
     Resolved(ResolvedTool),
-    /// It cannot run here.
+    /// It cannot run here: the tool table's note (06.29), the one the rule's own tool would give.
     Unavailable {
-        /// Why.
-        why: String,
+        /// Its note.
+        note: Note,
     },
 }
 
@@ -359,9 +340,7 @@ impl UnitRequest {
     pub fn tool(&self, id: &str) -> Result<&ResolvedTool, SdkError> {
         match self.tools.get(id) {
             Some(ToolSlot::Resolved(t)) => Ok(t),
-            Some(ToolSlot::Unavailable { why }) => {
-                Err(SdkError::ToolUnavailable { tool: id.to_owned(), why: why.clone() })
-            }
+            Some(ToolSlot::Unavailable { note }) => Err(SdkError::ToolUnavailable(note.clone())),
             None => Err(SdkError::Undeclared { slot: Slot::Tool, name: id.to_owned() }),
         }
     }
@@ -420,8 +399,10 @@ impl ActionRequest {
 pub enum Outcome {
     /// It ran; its candidates are its result.
     Ran,
-    /// It could not do its work here.
+    /// It could not do its work here, for this reason.
     Skipped(String),
+    /// A tool it declared cannot run here: the tool's note (06.29, 06.30), as for the rule's own tool.
+    Unavailable(Note),
 }
 
 /// Where a candidate is.
@@ -482,46 +463,6 @@ pub enum Attribution {
     ByFile,
 }
 
-/// A note kind (spec 11).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-#[serde(rename_all = "kebab-case")]
-pub enum NoteKind {
-    /// A tool is not on this machine.
-    MissingTool,
-    /// The rule cannot be enforced here.
-    NotEnforced,
-    /// The rule says nothing in this run.
-    NotApplicable,
-    /// The machine or the network got in the way.
-    Machine,
-    /// Configuration the person must fix.
-    Config,
-    /// Forge itself failed.
-    ForgeFailure,
-}
-
-impl From<NoteKind> for output::NoteKind {
-    fn from(k: NoteKind) -> output::NoteKind {
-        match k {
-            NoteKind::MissingTool => output::NoteKind::MissingTool,
-            NoteKind::NotEnforced => output::NoteKind::NotEnforced,
-            NoteKind::NotApplicable => output::NoteKind::NotApplicable,
-            NoteKind::Machine => output::NoteKind::Machine,
-            NoteKind::Config => output::NoteKind::Config,
-            NoteKind::ForgeFailure => output::NoteKind::ForgeFailure,
-        }
-    }
-}
-
-/// A note for the person.
-#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
-pub struct Note {
-    /// Its kind.
-    pub kind: NoteKind,
-    /// What it says.
-    pub text: String,
-}
-
 /// What an engine function or pack extension answers (spec 08 Formats, "Action response").
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize, JsonSchema)]
 pub struct ActionResponse {
@@ -531,7 +472,7 @@ pub struct ActionResponse {
     pub candidates: Vec<Candidate>,
     /// How the run attributes them.
     pub attribution: Attribution,
-    /// Notes for the person.
+    /// Notes for the person; one about no item is about the rule (06.30, 08.33).
     pub notes: Vec<Note>,
 }
 
@@ -551,10 +492,15 @@ impl ActionResponse {
         }
     }
 
+    /// It could not run a tool it declared: the tool's note (06.29).
+    pub fn unavailable(note: Note) -> ActionResponse {
+        ActionResponse { outcome: Outcome::Unavailable(note), ..ActionResponse::ran(Vec::new(), Attribution::ByFile) }
+    }
+
     /// It failed: no candidate, and a `forge-failure` note saying why (08.60).
     pub fn failure(error: &impl std::fmt::Display) -> ActionResponse {
         ActionResponse::ran(Vec::new(), Attribution::ByFile)
-            .with_note(Note { kind: NoteKind::ForgeFailure, text: error.to_string() })
+            .with_note(Note::new(NoteKind::ForgeFailure, error.to_string()))
     }
 
     /// The same response with `note`.

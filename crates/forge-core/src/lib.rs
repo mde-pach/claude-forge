@@ -26,6 +26,7 @@ pub mod release;
 pub mod relpath;
 pub mod shell;
 pub mod template;
+pub mod text;
 pub mod toml_doc;
 pub mod version;
 pub mod world;

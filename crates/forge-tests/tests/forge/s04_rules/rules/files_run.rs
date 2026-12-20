@@ -356,7 +356,8 @@ fn s04_130_shell_exit_statuses() {
     );
     assert!(
         notes.iter().any(|n| n["kind"] == "forge-failure"
-            && n["text"].as_str().unwrap_or("").contains("acme/breaks: the shell command exited 3")),
+            && n["about"] == "acme/breaks"
+            && n["text"].as_str().unwrap_or("").starts_with("the shell command exited 3")),
         "{notes:#?}"
     );
 }

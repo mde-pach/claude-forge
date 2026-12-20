@@ -862,7 +862,7 @@ fn s06_164_b_a_package_the_server_cannot_import_is_not_checked_said_once_never_a
     let said: Vec<String> = run
         .notes()
         .iter()
-        .filter(|n| n["rule"] == "t/no-engine")
+        .filter(|n| n["about"] == "t/no-engine")
         .filter_map(|n| n["text"].as_str().map(str::to_owned))
         .collect();
     assert_eq!(

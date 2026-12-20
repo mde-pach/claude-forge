@@ -10,7 +10,7 @@ use forge_check::{
     ToolBench,
 };
 use forge_core::ids::RuleId;
-use forge_core::output::{Finding, Location, Note, NoteKind};
+use forge_core::output::{Finding, Location, Note};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
 use forge_model::{Decisions, Plan};
@@ -23,6 +23,7 @@ use serde_json::{Value, json};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{Loaded, PROJECT_FILE, Target};
+use crate::report::note_lines;
 use crate::servers::ProjectServers;
 use crate::status::pretty;
 use crate::wiring::{FactsUnits, ToolBase, WithEnvironments, machine};
@@ -287,21 +288,12 @@ fn ran(r: &RunResult) -> BTreeSet<&RuleId> {
     r.rule_runs.iter().filter(|x| matches!(x.run, RuleRun::Ran(_))).map(|x| &x.rule).collect()
 }
 
-/// A note's line, and its next step on the line under it (11.40).
-fn with_step(n: &Note) -> String {
-    match &n.next {
-        Some(step) => format!("{n}\n    {step}"),
-        None => n.to_string(),
-    }
-}
-
-fn notes_text(out: &mut String, notes: impl IntoIterator<Item = String>) {
-    let notes: Vec<String> = notes.into_iter().collect();
-    if !notes.is_empty() {
+/// `Notes:` and each note (11.25); nothing when there is none.
+fn notes_text<'n>(out: &mut String, notes: impl IntoIterator<Item = &'n Note>) {
+    let mut notes = notes.into_iter().peekable();
+    if notes.peek().is_some() {
         out.push_str("Notes:\n");
-        for n in notes {
-            let _ = writeln!(out, "  {n}");
-        }
+        notes.for_each(|n| note_lines(out, n));
     }
 }
 
@@ -311,7 +303,7 @@ fn person_report(r: &RunResult) -> String {
     for f in blocking(r).chain(advice(r)) {
         let _ = writeln!(out, "{}", f.person_text());
     }
-    notes_text(&mut out, r.output.notes.iter().map(with_step));
+    notes_text(&mut out, &r.output.notes);
     out
 }
 
@@ -388,23 +380,17 @@ fn full_report(r: &RunResult) -> String {
     let ran = ran(r);
     let passed: Vec<&str> = ran.iter().filter(|id| !rules.contains(*id)).map(|id| id.as_str()).collect();
     let _ = writeln!(out, "Ran: {} rules, {} passed: {}", ran.len(), passed.len(), passed.join(", "));
-    let uncovered = [NoteKind::MissingTool, NoteKind::NotEnforced, NoteKind::ForgeFailure];
-    let (not_covered, other): (Vec<_>, Vec<_>) = r.output.notes.iter().partition(|n| uncovered.contains(&n.kind));
+    let (not_covered, other): (Vec<&Note>, Vec<&Note>) = r.output.notes.iter().partition(|n| n.kind.uncovered());
     if !not_covered.is_empty() {
         out.push_str("Not covered (install what is missing, then run it again):\n");
-        for n in &not_covered {
-            let _ = writeln!(out, "  {n}");
-            if let Some(step) = &n.next {
-                let _ = writeln!(out, "    {step}");
-            }
-        }
+        not_covered.into_iter().for_each(|n| note_lines(&mut out, n));
     }
     if !r.not_applicable.is_empty() {
         let na: Vec<&str> = r.not_applicable.iter().map(RuleId::as_str).collect();
         let _ = writeln!(out, "Not applicable without a change: {}", na.join(", "));
     }
     by_rule(&mut out, &shown);
-    notes_text(&mut out, other.iter().map(|n| with_step(n)));
+    notes_text(&mut out, other);
     out
 }
 
@@ -436,18 +422,6 @@ fn json_report(r: &RunResult) -> Value {
         RunStatus::NotRun => "not-run",
     };
     let findings: Vec<_> = blocking(r).chain(advice(r)).collect();
-    let notes: Vec<Value> = r
-        .output
-        .notes
-        .iter()
-        .map(|n| {
-            let mut v = json!({"kind": n.kind, "rule": n.subject.as_ref().map(|s| s.as_str()), "text": n.text});
-            if let Some(step) = &n.next {
-                v["next"] = json!(step);
-            }
-            v
-        })
-        .collect();
     let ms = |steps: &mut dyn Iterator<Item = &(Step, std::time::Duration)>| -> u128 {
         steps.map(|(_, d)| d.as_millis()).sum()
     };
@@ -457,7 +431,7 @@ fn json_report(r: &RunResult) -> Value {
         "status": status,
         "exit": r.exit_code(),
         "findings": findings,
-        "notes": notes,
+        "notes": r.output.notes,
         "ran": ran(r).into_iter().map(RuleId::as_str).collect::<Vec<_>>(),
         "timings_ms": {"forge": all.saturating_sub(tools), "tools": tools},
     })

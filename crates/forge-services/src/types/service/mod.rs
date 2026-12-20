@@ -181,10 +181,10 @@ impl Service<'_> {
         s.loading = loading;
     }
 
-    fn note(&mut self, text: String) {
-        self.log.line(&text);
+    fn note(&mut self, note: Note) {
+        self.log.line(&note.text);
         if let Ok(mut s) = self.state.view.lock() {
-            s.notes.push(text);
+            forge_core::output::record(&mut s.notes, note);
         }
     }
 
@@ -435,7 +435,7 @@ impl Runtime for SlotRun<'_, '_> {
     }
 
     fn note(&mut self, note: Note) {
-        self.service.note(note.text);
+        self.service.note(note);
     }
 }
 

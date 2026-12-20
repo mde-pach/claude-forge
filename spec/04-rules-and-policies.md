@@ -316,8 +316,8 @@ decisions in `forge.yaml` (chapter 07), the same status (chapter 11). How and wh
   is accepted only when the `files` action is a tool operation. A run whose mapping leaves no file runs nothing.
 - **04.130** A shell command's exit status: 0 is a pass (04.74), 1 reports its findings (04.74; none read: its output
   is one finding), 77 skips the enforcement for this run with the note `skipped: <the first non-empty line of its
-  stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `<rule>: the shell
-  command exited <status>`, and no finding.
+  stdout>` (a `not-enforced` note, chapter 11); any other status is the `forge-failure` note `the shell
+  command exited <status> (<why>)` about the rule (08.33), and no finding.
 - **04.131** A rule's state directory is `<state>/<repo-id>/rules/<rule id>/` (chapter 12): created before the rule's
   first action that names `{state_dir}` (a shell command, or an operation's template, chapter 06), kept across runs, never in the repository; only that rule's actions
   write it, and deleting it loses nothing but time.

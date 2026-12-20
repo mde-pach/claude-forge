@@ -18,6 +18,7 @@ use clap::{CommandFactory, FromArgMatches};
 use forge_app::apply::ApplyFlags;
 use forge_app::check::{CheckFlags, Scope};
 use forge_app::hook::Level as HookLevel;
+use forge_app::port::Out;
 use forge_app::project::Target;
 use forge_app::remove::RemoveFlags;
 use forge_app::status::Render;
@@ -28,7 +29,7 @@ use forge_core::world::World;
 use forge_launcher::Outcome;
 
 use crate::cli::{Cli, Command, Level, PackCommand, SelfCommand};
-use crate::terminal::{Console, Std, person_lines};
+use crate::terminal::{Console, Std};
 
 fn main() -> ExitCode {
     let args: Vec<OsString> = std::env::args_os().collect();
@@ -47,10 +48,6 @@ fn program(args: &[OsString]) -> String {
 /// Whether the arguments are a hook call: a hook without a home exits 0 silently (12.43).
 fn is_hook(args: &[OsString]) -> bool {
     args.iter().skip(1).find(|a| !a.as_encoded_bytes().starts_with(b"-")).is_some_and(|a| a == "hook")
-}
-
-fn say(text: &str) {
-    let _ = std::io::stderr().lock().write_all(person_lines(text).as_bytes());
 }
 
 /// This process's own CPU time in milliseconds, the processes it ran aside; `None` where it is not read.
@@ -74,7 +71,7 @@ fn run(args: &[OsString]) -> u8 {
         if is_hook(args) {
             return 0;
         }
-        say(&AppError::NoHome.to_string());
+        Std.tell(&AppError::NoHome.to_string());
         return Exit::CouldNotRun.code();
     };
     let code = run_in(&world, args);
@@ -133,7 +130,7 @@ fn run_in(world: &World, args: &[OsString]) -> u8 {
         Outcome::Run => None,
         Outcome::RunNoted(note) => Some(note.to_note()),
         Outcome::Refused(refusal) => {
-            say(&refusal.to_string());
+            Std.tell(&refusal.to_string());
             return Exit::No.code();
         }
     };
@@ -165,7 +162,7 @@ fn usage(e: &clap::Error) -> u8 {
         _ => {
             let text = e.to_string();
             let first = text.lines().next().unwrap_or_default();
-            say(first.strip_prefix("error: ").unwrap_or(first));
+            Std.tell(first.strip_prefix("error: ").unwrap_or(first));
             Exit::CouldNotRun.code()
         }
     }

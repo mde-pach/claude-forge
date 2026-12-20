@@ -4,7 +4,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::ids::ToolId;
-use forge_core::output::{Finding, Location, Note, NoteSubject, Severity};
+use forge_core::output::{Finding, Location};
 use forge_packs::model::code::{BuiltinRef, CodeRef, RunsAt, kind};
 use forge_sdk::action::{
     ActionRequest, ActionResponse, Attribution, Coverage as ReqCoverage, Location as ReqLocation, Outcome,
@@ -128,7 +128,7 @@ fn request(
                         version: r.version.as_ref().map(ToString::to_string),
                     })
                 }
-                Err(u) => ToolSlot::Unavailable { why: u.to_string() },
+                Err(u) => ToolSlot::Unavailable { note: u.note() },
             };
             (t.as_str().to_owned(), slot)
         })
@@ -167,10 +167,7 @@ fn request(
         rule: RuleRef {
             id: job.rule.id.clone(),
             description: job.rule.description.clone(),
-            severity: match crate::exec::rule_severity(job.rule) {
-                Severity::Error => forge_sdk::action::Severity::Error,
-                Severity::Advice => forge_sdk::action::Severity::Advice,
-            },
+            severity: crate::exec::rule_severity(job.rule),
         },
         trigger: exec.trigger,
         files: files.iter().map(|f| unit.relative(f)).collect(),
@@ -184,20 +181,17 @@ fn request(
 
 /// The response of a function or extension, as the run reads it (08.58–08.60).
 fn response(exec: &Exec<'_>, job: &Job<'_>, r: ActionResponse) -> Performed {
-    let notes = r
-        .notes
-        .iter()
-        .map(|n| Note::new(n.kind.into(), n.text.clone()).about(NoteSubject::Rule(job.rule.id.clone())))
-        .collect();
+    let notes = r.notes;
     let at = |p: &str| repo_path(exec, job, p);
     let ended = match r.outcome {
         Outcome::Skipped(why) => Ended::Skipped(Skip::ByAction(why)),
+        Outcome::Unavailable(note) => Ended::Skipped(Skip::Unavailable(note)),
         Outcome::Ran => Ended::Read(Readout {
             findings: r
                 .candidates
                 .into_iter()
                 .map(|c| {
-                    let f = Finding::new(job.rule.id.clone(), c.severity.into(), c.message);
+                    let f = Finding::new(job.rule.id.clone(), c.severity, c.message);
                     let f = match c.code {
                         Some(code) => f.with_code(code),
                         None => f,

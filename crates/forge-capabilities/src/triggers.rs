@@ -6,6 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::fmt;
 
 use forge_core::keypath::Segments;
+use forge_core::text::paragraphs;
 use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
@@ -16,8 +17,6 @@ use crate::error::{ConfigError, Origin};
 const TRIGGERS: &str = include_str!("../data/triggers.yaml");
 /// Their name in messages.
 const TRIGGERS_NAME: &str = "triggers.yaml";
-/// What joins the parts of a request or a kept text.
-const PART_SEPARATOR: &str = "\n\n";
 
 /// A trigger's id (`prompt`, `task-started`, …).
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -186,7 +185,7 @@ impl Triggers {
         let mut requests = Vec::new();
         for t in self.list.iter().filter(|t| t.listens_to(call)) {
             let texts = t.items(call.input).into_iter().filter_map(|item| t.fire_on(item, &mut memory));
-            if let Some(text) = join(texts) {
+            if let Some(text) = paragraphs(texts) {
                 requests.push(Request { trigger: t.id.clone(), text });
             }
         }
@@ -225,7 +224,7 @@ impl Trigger {
             return None;
         }
         if let Some(Keep { key, text }) = &self.keep {
-            if let (Some(k), Some(v)) = (text_at(key, item), join(text.iter().filter_map(|p| text_at(p, item)))) {
+            if let (Some(k), Some(v)) = (text_at(key, item), paragraphs(text.iter().filter_map(|p| text_at(p, item)))) {
                 memory.kept.entry(self.id.clone()).or_default().insert(k, v);
             }
             return None;
@@ -243,12 +242,6 @@ impl Trigger {
             Part::Path(p) => text_at(p, item),
             Part::Kept { kept, key } => memory.kept.get(kept)?.get(&text_at(key, item)?).cloned(),
         };
-        self.request.iter().flatten().find_map(|alt| join(alt.iter().filter_map(part)))
+        self.request.iter().flatten().find_map(|alt| paragraphs(alt.iter().filter_map(part)))
     }
-}
-
-/// The parts joined by a blank line; `None` when there is none.
-fn join(parts: impl Iterator<Item = String>) -> Option<String> {
-    let parts: Vec<String> = parts.collect();
-    (!parts.is_empty()).then(|| parts.join(PART_SEPARATOR))
 }

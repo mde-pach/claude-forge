@@ -2,6 +2,9 @@
 
 use std::fmt::Write as _;
 
+use forge_core::PROGRAM;
+use forge_core::output::Note;
+
 use super::{
     AuditLine, CapabilityLine, EnforcementLine, ForgeLine, MissingTool, PackLine, PinLine, RoleLine, RuleLine, Section,
     ServerLine, ToolsSection, WhyLine,
@@ -34,6 +37,15 @@ fn why_lines(lines: &[WhyLine]) -> impl Iterator<Item = String> + '_ {
     lines.iter().map(|o| format!("{}: {}", o.id, o.why))
 }
 
+/// A note as a report prints it (11.25, 11.40): `  <about>: <text>`, then its next step on the line under it,
+/// `    next: …`. The one form of a note in `forge check`, `forge status` and `forge explain`.
+pub(crate) fn note_lines(out: &mut String, n: &Note) {
+    let _ = writeln!(out, "  {n}");
+    if let Some(step) = &n.next {
+        let _ = writeln!(out, "    {step}");
+    }
+}
+
 /// `line`, then each note on a line of its own.
 fn with_notes<N: std::fmt::Display>(line: String, notes: &[N]) -> String {
     notes.iter().fold(line, |l, n| format!("{l}\n{n}"))
@@ -46,7 +58,9 @@ impl ForgeLine {
             Some(v) => {
                 let _ = writeln!(out, "applied with forge {v}");
             }
-            None => out.push_str("not applied yet (run forge apply)\n"),
+            None => {
+                let _ = writeln!(out, "not applied yet (run {PROGRAM} apply)");
+            }
         }
     }
 }
@@ -175,7 +189,7 @@ impl Section {
                 moves.iter().map(|m| {
                     let name = m.id.rsplit('/').next().unwrap_or(&m.id);
                     match &m.why {
-                        None => format!("{} → {} (claude-forge use {name})", m.from, m.to),
+                        None => format!("{} → {} ({PROGRAM} use {name})", m.from, m.to),
                         Some(why) => format!("{} → {}: declined: {why}", m.from, m.to),
                     }
                 }),
@@ -203,7 +217,7 @@ impl Section {
             Section::Setups(s) if s.open.is_empty() && s.notes.is_empty() => out.push_str("Setups: complete\n"),
             Section::Setups(s) => heading_list(
                 out,
-                "Setups (forge apply proposes them)",
+                &format!("Setups ({PROGRAM} apply proposes them)"),
                 why_lines(&s.open).chain(s.notes.iter().cloned()),
             ),
             Section::Roles(roles) => heading_list(out, "Roles", roles.iter().map(RoleLine::text)),
@@ -215,17 +229,14 @@ impl Section {
             }
             Section::Ci(lines) => heading_list(out, "CI", lines.iter().cloned()),
             Section::Changes(changes) => {
-                let _ = writeln!(out, "{} file(s) differ from what apply would write (forge diff)", changes.len());
+                let _ = writeln!(out, "{} file(s) differ from what apply would write ({PROGRAM} diff)", changes.len());
             }
             Section::Drift(drift) => out.push_str(&diff_text([], drift.iter().cloned())),
-            Section::Notes(notes) => heading_list(
-                out,
-                "Notes",
-                notes.iter().map(|n| match &n.next {
-                    Some(step) => format!("{n}\n{step}"),
-                    None => n.to_string(),
-                }),
-            ),
+            Section::Notes(notes) if notes.is_empty() => out.push_str("Notes: none\n"),
+            Section::Notes(notes) => {
+                out.push_str("Notes:\n");
+                notes.iter().for_each(|n| note_lines(out, n));
+            }
         }
     }
 }

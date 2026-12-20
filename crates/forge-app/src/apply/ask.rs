@@ -5,11 +5,11 @@ use std::cmp::Ordering;
 
 use forge_apply::desired::CLAUDE_CODE_MIN;
 use forge_capabilities::{SelectorConfig, SelectorKey, SelectorStore};
-use forge_core::FORGE_VERSION;
 use forge_core::ids::RuleId;
 use forge_core::output::{Note, NoteKind};
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
+use forge_core::{FORGE_VERSION, PROGRAM};
 use forge_launcher::{LockState, read_lock_state};
 use forge_model::{Plan, ProjectSays};
 
@@ -56,9 +56,7 @@ pub(super) fn upgrade_refusal(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Op
         return Ok(None);
     };
     if pinned.version().cmp(installed.version()) == Ordering::Greater {
-        ctx.out.tell(&format!(
-            "this project pins Forge {pinned}, newer than the installed {FORGE_VERSION}; update Forge first (forge self update)"
-        ));
+        ctx.out.tell(&forge_launcher::Refusal::PinNewerThanInstalled { pinned, installed: FORGE_VERSION }.to_string());
         return Ok(Some(Exit::No));
     }
     Ok(None)
@@ -139,5 +137,5 @@ pub(super) fn review_new_rules(
     );
     ctx.out.tell(&lines.join("\n"));
     let ids: Vec<String> = new.iter().map(|(id, ..)| id.to_string()).collect();
-    ctx.out.tell(&format!("forge check --all --rules {} shows what they find", ids.join(",")));
+    ctx.out.tell(&format!("{PROGRAM} check --all --rules {} shows what they find", ids.join(",")));
 }

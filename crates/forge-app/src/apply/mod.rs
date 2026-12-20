@@ -6,6 +6,7 @@ mod round;
 mod tour;
 
 use forge_apply::ChangeSet;
+use forge_core::PROGRAM;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_tools::provision::NetPolicy;
@@ -145,7 +146,7 @@ impl Totals {
         if flags.asks(ctx) {
             let mut next = "next: sessions started from now on use these rules".to_owned();
             if self.not_enforced > 0 {
-                next.push_str(&format!("; {} are not enforced here (forge status says why)", self.not_enforced));
+                next.push_str(&format!("; {} are not enforced here ({PROGRAM} status says why)", self.not_enforced));
             }
             ctx.out.tell(&next);
         }
@@ -225,7 +226,7 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
         ctx.out.tell(&line);
     }
     for (tool, e) in &report.failures {
-        ctx.out.note(&Note::new(NoteKind::Machine, format!("{tool}: {e}")));
+        ctx.out.note(&e.note(tool));
     }
 }
 

@@ -148,7 +148,7 @@ fn s03_10_a_run_judges_the_remaining_run_atoms() {
     let skipped = p.check();
     skipped.no_finding("acme/marker");
     assert!(
-        skipped.notes().iter().any(|n| n["rule"] == "acme/marker"
+        skipped.notes().iter().any(|n| n["about"] == "acme/marker"
             && n["text"].as_str().is_some_and(|t| t.contains("skipped: set ACME_MODE to check text files"))),
         "{skipped:?}"
     );

@@ -91,7 +91,7 @@ pub(crate) fn write_changes(
                 text.push_str(&line.diff);
             }
             ctx.out.print(&text)?;
-            ctx.out.tell("stopped. Re-run with --force to overwrite, or move the files away.");
+            ctx.out.tell(&WriteError::Stopped { stuck }.to_string());
             Ok(Outcome::Ended(Exit::No))
         }
         Err(e @ (WriteError::Changed { .. } | WriteError::Failed { .. })) => {

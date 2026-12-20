@@ -171,6 +171,7 @@ pub fn codes_in_text(text: &EffectiveText, output: &str) -> Vec<String> {
 /// The `unsatisfied` text for a code not on (06.108).
 pub fn not_on(code: &str, tool: &ToolId) -> AuditStatus {
     AuditStatus::Unsatisfied(format!(
-        "{code} not on at a level that blocks in the config {tool} runs with here: the project's config switches it off, or does not include Forge's settings (forge apply says what to change)"
+        "{code} not on at a level that blocks in the config {tool} runs with here: the project's config switches it off, or does not include Forge's settings ({} apply says what to change)",
+        forge_core::PROGRAM
     ))
 }

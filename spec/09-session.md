@@ -153,7 +153,7 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   (12.52); for example `This project pins Forge 0.8.0, which is not downloaded yet, so Forge 0.7.0 ran instead.
   Forge 0.8.0 is downloading in the background. Run `forge apply` to get it now.`
 - **09.113** When the notes file holds notes other than `not-applicable`, the SessionStart message holds the
-  session line (11.42) after the launcher's note, if any. Reading the notes for it clears none of them. Without a
+  session line (11.42) after the launcher's note, if any, a blank line between them. Reading the notes for it clears none of them. Without a
   launcher note and without such notes, SessionStart gives no message.
 - **09.114** For each ecosystem whose environment can be activated (03.71), the root unit's environment of it is
   activated in the agent's shell, and the context says ``The project's environment `<place>` is activated in the
@@ -445,6 +445,9 @@ Matchers named in angle brackets are generated from the tool-kind table and the 
 
 Who reads what: the agent reads reasons, context, block text and wake text; the person reads messages, the
 permission prompt of an `ask`, terminal sequences, and the notes `forge status` prints.
+A context or message made of several parts (findings, capabilities, norms, the environment lines, the launcher's
+note and the session line) holds them in order, each once, a blank line between two parts; an empty part is left
+out, and a response with no part left gives no context or message.
 
 ### Session store
 
@@ -473,7 +476,7 @@ outside any project. It is one JSON array, oldest first, of at most the notes bu
 |---|---|
 | `at` | when it was recorded, in whole seconds since the Unix epoch |
 | `kind` | the note's kind (chapter 11 "Note kinds": `missing-tool`, `not-enforced`, `not-applicable`, `machine`, `config`, `forge-failure`) |
-| `about` | the id of the rule, capability or tool it is about, or `null` |
+| `about` | the id of the rule, capability or tool it is about, or `null` (each note is 11 Formats' `<note>`, with `at`) |
 | `text` | what it says; no two notes of the file have the same kind, `about` and text (one recorded again moves to the end, 11.10) |
 | `next` | its next step (11.40), `{"by": "claude" \| "person", "say": str}`; absent when it has none |
 
