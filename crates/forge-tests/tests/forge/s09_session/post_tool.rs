@@ -534,3 +534,22 @@ fn s09_59_d_stop_judges_a_check_across_the_changes_files() {
         stop.run.stdout
     );
 }
+
+#[test]
+fn s09_67_b_an_edit_in_a_unit_the_service_has_not_loaded_is_silent() {
+    // a service no starter handed the unit (as after it restarted): the next Stop or check loads it, so the edit's
+    // type check answers no opinion and leaves no forge-failure note
+    let p = forge_tests::fixtures::python_shop(&[("shop.py", "x: int = 1\n")]);
+    let mut serve = p.serve(["types"]);
+    serve.types_socket();
+    let s = p.session();
+    p.file("shop.py", "x: int = \"one\"\n");
+    let call = s.write("shop.py", "x: int = \"one\"\n");
+
+    let r = s.post_tool_types(&[&call]);
+    let failures = p.take_notes_of("forge-failure");
+    serve.stop();
+
+    r.no_opinion();
+    assert!(failures.is_empty(), "{failures:#?}");
+}

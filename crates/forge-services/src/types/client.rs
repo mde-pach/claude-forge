@@ -15,6 +15,7 @@ use super::config::TypesConfig;
 use super::{Addressed, Failure, Request, Response, Status};
 use crate::error::{CallError, ServiceError};
 use crate::policy::Waits;
+use crate::server::Fingerprint;
 use crate::socket;
 
 /// Why the type service gave no answer.
@@ -33,6 +34,9 @@ pub enum TypesError {
     /// The service is not configured for the language.
     #[error("{0}")]
     UnknownLanguage(String),
+    /// No starter handed the service the unit (06.124).
+    #[error("{0}")]
+    NotLoaded(String),
     /// The service is stopping.
     #[error("the type service is stopping")]
     Stopping,
@@ -45,7 +49,9 @@ impl TypesError {
     /// The note a failure gives the person (chapter 04's code questions; 06.132 says when a `Loading` is silent).
     pub fn note(&self) -> Note {
         let kind = match self {
-            TypesError::Call(_) | TypesError::Loading | TypesError::Stopping => NoteKind::Machine,
+            TypesError::Call(_) | TypesError::Loading | TypesError::Stopping | TypesError::NotLoaded(_) => {
+                NoteKind::Machine
+            }
             TypesError::Failed(_) | TypesError::UnknownLanguage(_) | TypesError::Unreadable(_) => {
                 NoteKind::ForgeFailure
             }
@@ -105,6 +111,7 @@ impl TypesClient {
             Some(Failure::Loading) => Err(TypesError::Loading),
             Some(Failure::Failed) => Err(TypesError::Failed(why())),
             Some(Failure::UnknownLanguage) => Err(TypesError::UnknownLanguage(why())),
+            Some(Failure::NotLoaded) => Err(TypesError::NotLoaded(why())),
             Some(Failure::Stopping) => Err(TypesError::Stopping),
         }
     }
@@ -237,29 +244,59 @@ pub struct Started {
     pub socket: PathBuf,
 }
 
+/// Who holds the type service a starter makes sure of.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Holder<'a> {
+    /// A run of its own (`check-<pid>`), held while the returned hold lives (06.126).
+    Held(&'a str),
+    /// A Claude Code session, registered until its SessionEnd unregisters it (09.29, 06.129).
+    Session(&'a str),
+}
+
 /// Makes sure the repository's type service runs, started detached by `starter` when none answers or a stale one
-/// does (06.115, 06.116), and runs each of `configs`' units with its configuration (06.124); `holder`, a session
-/// held while the returned hold lives (06.126). After an edit the service is only asked, never started.
+/// does (06.115, 06.116); `holder` then registers with the service that answers with the wanted fingerprint, never
+/// with one about to be replaced; and each of `configs`' units runs with its configuration (06.124). After an edit
+/// the service is only asked, never started.
 pub fn start(
     starter: &crate::start::Starter<'_>,
     place: &crate::server::Place,
     configs: &[TypesConfig],
-    holder: Option<&str>,
+    holder: Option<Holder<'_>>,
 ) -> Result<Started, ServiceError> {
     let root = &place.root;
     let running =
         starter.ensure(&crate::server::ServerName::Types, place, &label(), &super::service::fingerprint(root))?;
     let mut started = Started { notes: running.notes, held: None, socket: running.socket };
+    let service = TypesClient::new(&started.socket, "", *starter.waits());
+    match holder {
+        Some(Holder::Held(session)) => started.held = service.hold(session).ok(),
+        Some(Holder::Session(session)) => {
+            if let Err(e) = service.register(session) {
+                forge_core::output::record(&mut started.notes, e.note());
+            }
+        }
+        None => {}
+    }
     for config in configs {
         let client = TypesClient::new(&started.socket, &config.unit, *starter.waits());
         if let Err(e) = client.load(config) {
             forge_core::output::record(&mut started.notes, e.note());
         }
     }
-    if let Some(session) = holder {
-        started.held = TypesClient::new(&started.socket, "", *starter.waits()).hold(session).ok();
-    }
     Ok(started)
+}
+
+/// Whether the type service the starters want answers on `place`'s socket (its fingerprint the wanted one, never a
+/// stale one about to be replaced) with each of `units` loaded, each asked within `waits`; it never starts one.
+pub fn answers(place: &crate::server::Place, units: &[String], waits: Waits) -> bool {
+    let Some(socket) = place.socket.as_deref() else {
+        return false;
+    };
+    let wanted = super::service::fingerprint(&place.root);
+    crate::control::ping(socket, waits.ping).is_ok_and(|h| h.fingerprint == wanted)
+        && units
+            .iter()
+            .all(|u| TypesClient::new(socket, u, waits).ping().is_ok_and(|s| s.fingerprint != Fingerprint::default()))
 }
 
 /// `forge serve lsp <language>` (06.133): this process's stdin and stdout relayed, as an LSP client's, to the server

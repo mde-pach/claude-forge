@@ -175,8 +175,9 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   <why>`: Forge could not check it); the type service cannot answer its
   `where`: one note per reason for the rules it skips (`not enforced: the type service is not available (<why>); the
   rules whose matches need it are not checked: <rule>, <rule>…`, about no item). A run only asks the
-  type service for the unit (`forge check` and the Stop hook start it first, 06.126), each question within the time the
-  budget has left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
+  type service for the unit (`forge check` starts it first and the Stop hook launches its starter first, 06.126, 09.29;
+  a unit the service has not loaded when it is asked is such a reason), each question within the time the budget has
+  left; a match the service answers `unchecked` is dropped with the `not-enforced` note `not checked:
   <why>`.
 - **08.30** A `ran` rule run is exactly one of: `clean` (nothing to report); `only-warnings` (an action read without a
   reader exited 0 and printed diagnostics: passes, with the `not-enforced` note `ok: only warnings` about the rule);
@@ -332,7 +333,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `listing` | list of unit-relative paths | the unit's files, sorted (08.65) |
 | `settings` | value \| `null` | the extension's pack's section of `forge.yaml`'s `settings` (08.65) |
 | `with` | map | the action's `with` |
-| `downloads` | `allowed` \| `forbidden` | the run policy's cell |
+| `downloads` | `allowed` \| `forbidden` | the invocation's downloads: the run policy's cell, `forbidden` whatever the trigger under `FORGE_NO_DOWNLOAD` (06.96) |
+| `timeout_ms` | integer | the action's time left in milliseconds: its own `timeout` or the run's budget, whichever ends first (08.31, 08.54); its tool calls through the SDK are stopped when it ends (08.55) |
 | `tmp` | absolute path | a directory of the call's own |
 
 A pack extension of kind `setup-action` (chapter 05) is called with the same unit fields (`root`, `unit`,

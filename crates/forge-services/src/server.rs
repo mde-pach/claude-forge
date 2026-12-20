@@ -39,9 +39,10 @@ impl ServerName {
         }
     }
 
-    /// The words that start the type service detached as every starter does (`forge serve start types`, 09.29).
-    pub fn start_types_args() -> Vec<String> {
-        ["serve", "start", "types"].map(str::to_owned).to_vec()
+    /// The words that start the type service detached as every starter does, registering `session` with it
+    /// (`forge serve start types <session>`, 09.29).
+    pub fn start_types_args(session: &str) -> Vec<String> {
+        ["serve", "start", "types", session].map(str::to_owned).to_vec()
     }
 
     /// The arguments of the Forge command that runs this server itself: `serve types`, `serve mcp <server>`.

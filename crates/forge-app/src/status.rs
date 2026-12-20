@@ -139,7 +139,7 @@ fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
 pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> Result<Exit, AppError> {
     let project = match crate::project::project(ctx, target, HOT_PATH) {
         Err(AppError::Project(ProjectError::NotInRepository)) => {
-            let bundled = Project::pack_tool(ctx.world, ctx.inventory(), false)?;
+            let bundled = Project::pack_tool(ctx.world, ctx.inventory(), false, HOT_PATH)?;
             let p = provenance(bundled.catalog()?, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
             let text = p.file.read(None).unwrap_or_default();
             print_file(ctx, p, &text, None, render)?;

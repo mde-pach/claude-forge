@@ -81,7 +81,7 @@ fn session_env(ctx: &Ctx<'_>, plan: &SessionPlan, effects: &mut Vec<Effect>) -> 
         }
     };
     if !plan.type_units.is_empty() {
-        effects.push(Effect::Types(TypesEffect::Start(plan.type_units.clone())));
+        effects.push(Effect::Types(TypesEffect::Start));
     }
     told
 }

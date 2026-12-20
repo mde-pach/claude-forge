@@ -13,7 +13,7 @@ use forge_sdk::action::{
 use forge_sdk::data::DataSet;
 use serde_json::{Map, Value};
 
-use super::{Ended, Performed, Reading, Readout, failure, repo_path};
+use super::{Budget, Ended, Performed, Reading, Readout, failure, repo_path};
 use crate::change::Coverage;
 use crate::exec::{Exec, Job};
 use crate::outcome::Skip;
@@ -25,12 +25,12 @@ pub(super) fn function(
     job: &Job<'_>,
     function: &BuiltinRef,
     with: &Map<String, Value>,
-    files: &[String],
+    budget: Budget<'_>,
 ) -> Performed {
     let tools = with.get("tool").and_then(Value::as_str).and_then(|t| ToolId::parse(t).ok());
     let (roles, tools) = (job.unit.roles.keys().cloned().collect(), tools.into_iter().collect());
     let declared = Declared { data: Vec::new(), roles, tools };
-    let request = request(exec, job, files, with, &declared);
+    let request = request(exec, job, budget, with, &declared);
     let sdk = pack_tools(exec, job, &request);
     let ports = forge_sdk::Ports::of(exec.world, &sdk);
     response(exec, job, exec.functions.call(function.as_str(), &request, &ports))
@@ -42,7 +42,7 @@ pub(super) fn extension(
     job: &Job<'_>,
     code: &CodeRef<kind::Check>,
     with: &Map<String, Value>,
-    files: &[String],
+    budget: Budget<'_>,
 ) -> Performed {
     let entry = exec.catalog.code_entry(forge_packs::CodeKind::Check, code.name());
     // A check that does not run at this trigger finds nothing (08.66).
@@ -54,7 +54,7 @@ pub(super) fn extension(
         roles: e.roles.iter().map(|r| r.as_str().to_owned()).collect(),
         tools: e.tools.clone(),
     });
-    let request = request(exec, job, files, with, &declared);
+    let request = request(exec, job, budget, with, &declared);
     let sdk = pack_tools(exec, job, &request);
     let ports = forge_sdk::Ports::of(exec.world, &sdk);
     let call = || exec.functions.call(code.name().as_str(), &request, &ports);
@@ -98,7 +98,7 @@ struct Declared {
 fn request(
     exec: &Exec<'_>,
     job: &Job<'_>,
-    files: &[String],
+    budget: Budget<'_>,
     with: &Map<String, Value>,
     declared: &Declared,
 ) -> ActionRequest {
@@ -166,10 +166,11 @@ fn request(
             severity: crate::exec::rule_severity(job.rule),
         },
         trigger: exec.trigger,
-        files: files.iter().map(|f| unit.relative(f)).collect(),
+        files: budget.files.iter().map(|f| unit.relative(f)).collect(),
         change,
         with: with.clone(),
-        downloads: exec.policy.downloads,
+        downloads: exec.tools.downloads(),
+        timeout_ms: u64::try_from(budget.timeout.as_millis()).unwrap_or(u64::MAX),
         tmp,
         listing: unit.listing.clone(),
     }

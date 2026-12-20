@@ -141,12 +141,14 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
 - **09.29** A rule needs the type service in a unit when, in that unit, an enforcement of it in effect asks a code
   question (an `ast-grep` `where`, chapter 04) or is a `typecheck` run of a language a type-service tool serves
   (03 `types`; the type check after an edit asks that service, 09.66). When some unit has an active rule that needs
-  it, the hook launches the one starter detached (`forge serve start types`, 06.115: it starts the service when none
-  answers, with the service's own start wait, under the start lock, a start in progress waited for, never doubled,
-  and loads each such unit with the configuration it prepares, 06.124) and registers the session as soon as the
-  service answers within the type-service start budget: a service started at SessionStart is registered in that same
-  SessionStart. The budget bounds only the hook's wait, never the start: a service slower than it goes on starting
-  and is used once it answers. One that
+  it, SessionStart and Stop launch the one starter detached (`forge serve start types <session>`, 06.115: it starts
+  the service when none answers, with the service's own start wait, under the start lock, a start in progress waited
+  for, never doubled; registers the session with the service that answers with the wanted fingerprint, never with a
+  stale one about to be replaced; and loads every such unit with the configuration it prepares, 06.124, 06.126), and
+  the hook waits, within the type-service start budget, for that service to answer (Stop: with every such unit
+  loaded): a service started at SessionStart is registered in that same SessionStart. The budget bounds only the
+  hook's wait, never the start: a service slower than it goes on starting and is used once it answers; at Stop, a
+  code question it cannot answer by then is skipped with its note (08.29). At SessionStart, one that
   does not answer within the budget leaves the `machine` note `The type service did not answer within <n> s of the
   session's start, so the session is not registered with it; the next session start registers it.`
   `FORGE_SERVERS=off` never starts one (06.119).
@@ -291,8 +293,9 @@ chapter 05; the hook entries' place in the settings files is chapter 10.
   `The edited files have type errors:` then at most the after-edit lines budget of lines
   `<path>:<line>:<column>: <message>` (` [<code>]` appended when the diagnostic has a code), `(<n> more lines)`
   last when cut, on stderr.
-- **09.67** It never starts the type service and never runs a type checker itself; with no service running, or a
-  service still loading the language, it answers no opinion silently. A service that fails to answer otherwise
+- **09.67** It never starts the type service and never runs a type checker itself; with no service running, a
+  service still loading the language, or a service that has not loaded the file's unit (the next Stop or `forge
+  check` loads it), it answers no opinion silently. A service that fails to answer otherwise
   leaves the note of its failure (06.132) and no opinion.
 - **09.68** In an unattended `sdk-cli` session without streaming input, it answers no opinion at once;
   `FORGE_EDIT_TYPECHECK=always` runs it anyway, `never` never runs it.
@@ -494,7 +497,7 @@ remove it (11.9); a missing file holds no note.
 | after-edit lines given (findings, type errors) | 20 |
 | post-tool wait (post-tool-types waiting for its call's post-tool) | the `post-tool` timeout (60 s) |
 | type question after an edit | 120 s, under the entry's 300 s |
-| type-service start at SessionStart (09.29) | 5 s, under the entry's 10 s |
+| type-service start at SessionStart and Stop (09.29) | 5 s, under the entry's 10 s at SessionStart |
 | stop text | 40 lines, 6000 characters |
 | capabilities per event | 8000 characters |
 | prompt kept per prompt | 8000 characters |

@@ -116,6 +116,8 @@ pub enum Failure {
     Failed,
     /// The service is not configured for the language.
     UnknownLanguage,
+    /// No starter handed the service the unit (06.124): the next starter loads it.
+    NotLoaded,
     /// The service is stopping.
     Stopping,
 }

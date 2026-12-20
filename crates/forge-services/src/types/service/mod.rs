@@ -63,6 +63,8 @@ enum Job {
     RelayGone(u64),
     /// The type environment of a unit it serves changed: its server starts again (06.128).
     Reset,
+    /// A unit now wants its server at once, not only for a relayed client (06.125): it starts.
+    Start,
 }
 
 /// One language's server and its lifecycle.
@@ -153,6 +155,11 @@ impl Service<'_> {
             Job::Reset => {
                 self.log.line("the type environment changed: restarting the servers");
                 self.stop_all();
+                self.start_all();
+                true
+            }
+            Job::Start => {
+                self.config.languages.values_mut().for_each(|l| l.lazy = false);
                 self.start_all();
                 true
             }

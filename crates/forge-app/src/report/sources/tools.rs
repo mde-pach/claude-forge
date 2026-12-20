@@ -36,7 +36,7 @@ impl Sources<'_, '_, '_> {
             .filter(|t| t.provenance.overrides.is_some())
             .map(|t| ReplacedTool { tool: t.id.to_string(), file: t.provenance.file.shown().to_owned() })
             .collect();
-        let mut versions = self.table.version_lines(self.specs);
+        let mut versions = self.table.version_lines();
         versions.extend(self.unenforced_by_version());
         ToolsSection { missing, versions, pins, replaced_tools, environments: self.environments.clone() }
     }
@@ -69,7 +69,7 @@ impl Sources<'_, '_, '_> {
     /// release cannot do the operation.
     fn cannot(&self, call: &OpCall, dir: &str) -> Option<String> {
         match self.table.get(&call.tool, dir)? {
-            Ok(resolved) => bind_resolved(self.specs, resolved.clone(), call).err()?.version_problem(),
+            Ok(resolved) => bind_resolved(self.specs, resolved, call).err()?.version_problem(),
             Err(u) => u.version_problem(),
         }
     }

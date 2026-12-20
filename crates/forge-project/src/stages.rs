@@ -191,4 +191,11 @@ impl<'s, 'e> Stages<'s, 'e> {
     pub fn tool_answers(&self) -> Vec<ToolAnswer> {
         self.cells.asked.lock().unwrap_or_else(PoisonError::into_inner).clone()
     }
+
+    /// Whether the tool table still answers as it did when a plan was built from these inputs (09.20).
+    pub fn tools_same(&self, answers: &[ToolAnswer]) -> bool {
+        self.tools().is_ok_and(|table| {
+            answers.iter().all(|a| ToolId::parse(&a.tool).is_ok_and(|t| table.configured(&t, &a.unit) == a.configured))
+        })
+    }
 }

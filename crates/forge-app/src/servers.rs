@@ -23,7 +23,7 @@ use forge_sdk::tools::NoTools;
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
 use forge_services::policy::WAITS;
-use forge_services::types::client::{self, Held, TypesClient};
+use forge_services::types::client::{self, Held, Holder, TypesClient};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
 use forge_services::{ServeTarget, ServiceError};
 use forge_tools::unit::UnitView;
@@ -47,18 +47,19 @@ pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
             crate::project::repository(&project)?;
             project.runtime(ctx.exe).serve_types(&NoTools, ctx.registry)?;
         }
-        // 09.29: what SessionStart launches detached; the units whose rules need the service loaded (06.126)
-        ServeTarget::StartTypes => opened(ctx, at, |o| {
+        // 09.29: what SessionStart and Stop launch detached; the session registered, the plan's every type unit loaded
+        // (06.126)
+        ServeTarget::StartTypes { session } => opened(ctx, at, |o| {
             crate::check::checking(ctx, o, |c| {
-                let started = c.servers().start_types(&c.plan.type_units(|_| true), None)?;
+                let started = c.servers().start_types(session.as_deref().map(Holder::Session))?;
                 started.notes.into_iter().for_each(notes);
                 Ok::<_, AppError>(())
             })?
         })?,
-        // 06.133: the root unit loaded, with the languages the project's MCP servers are given
+        // 06.133: the plan's every type unit loaded, each with the languages the project's MCP servers are given
         ServeTarget::LspProxy { language } => opened(ctx, at, |o| {
             crate::check::checking(ctx, o, |c| {
-                let started = c.servers().start_types(&[String::new()], None)?;
+                let started = c.servers().start_types(None)?;
                 started.notes.into_iter().for_each(notes);
                 client::relay(&TypesClient::new(&started.socket, "", WAITS), language.as_str())?;
                 Ok::<_, AppError>(())
@@ -91,12 +92,13 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         self.plan.facts()
     }
 
-    /// Starts the type service when none answers and loads each of `units` with the configuration prepared here
-    /// (06.124, 06.126): a unit whose configuration cannot be prepared is a note.
-    pub(crate) fn start_types(&self, units: &[String], holder: Option<&str>) -> Result<client::Started, ServiceError> {
+    /// Starts the type service when none answers, registers `holder` with it, and loads every type unit of the plan
+    /// with the configuration prepared here (06.124, 06.126: every starter loads them all, so a service restarted
+    /// after it idled or crashed runs every unit again): a unit whose configuration cannot be prepared is a note.
+    pub(crate) fn start_types(&self, holder: Option<Holder<'_>>) -> Result<client::Started, ServiceError> {
         let mut notes = Vec::new();
         let mut configs = Vec::new();
-        for unit in units {
+        for unit in &self.plan.type_units(|_| true) {
             match self.types(unit) {
                 Ok(config) => configs.push(config),
                 Err(e) => notes.push(Note::new(forge_core::output::NoteKind::Machine, e.to_string())),
@@ -108,9 +110,12 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// [`ProjectServers::start_types`] as `forge check` and pack tests ask it: what starting said, and the hold; with
-    /// servers off, nothing (06.119).
-    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> (Vec<Note>, Option<Held>) {
-        match self.start_types(units, holder) {
+    /// servers off, nothing (06.119); with no type unit in the plan, nothing is started (06.126).
+    pub(crate) fn ensure_types(&self, holder: Option<Holder<'_>>) -> (Vec<Note>, Option<Held>) {
+        if self.plan.type_units(|_| true).is_empty() {
+            return (Vec::new(), None);
+        }
+        match self.start_types(holder) {
             Ok(started) => (started.notes, started.held),
             Err(ServiceError::Disabled) => (Vec::new(), None),
             Err(e) => (vec![Note::new(forge_core::output::NoteKind::Machine, e.to_string())], None),

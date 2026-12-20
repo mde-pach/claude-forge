@@ -16,7 +16,7 @@ use forge_services::mcp::{self, McpConfig, McpWorld};
 use forge_services::policy::{SUPERVISION, WAITS, Waits};
 use forge_services::server::{Place, ServerName};
 use forge_services::start::{ServerStatus, Starter};
-use forge_services::types::client::{self, Started, TypesClient};
+use forge_services::types::client::{self, Holder, Started, TypesClient};
 use forge_services::types::config::TypesConfig;
 use forge_services::types::running::Running;
 use forge_services::types::service::{self, HostWorld};
@@ -75,10 +75,16 @@ impl<'p> Runtime<'p> {
         Some(TypesClient::new(&self.types_socket()?, unit, waits))
     }
 
-    /// Makes sure the type service runs, started when none answers (06.115, 06.126), and runs each of `configs`'
-    /// units with the configuration prepared here (06.124); `holder` holds it while the returned hold lives.
-    pub fn start_types(&self, configs: &[TypesConfig], holder: Option<&str>) -> Result<Started, ServiceError> {
+    /// Makes sure the type service runs, started when none answers (06.115, 06.126), `holder` registered with it, and
+    /// runs each of `configs`' units with the configuration prepared here (06.124).
+    pub fn start_types(&self, configs: &[TypesConfig], holder: Option<Holder<'_>>) -> Result<Started, ServiceError> {
         client::start(&self.starter(), &self.place(&ServerName::Types)?, configs, holder)
+    }
+
+    /// Whether the type service the starters want answers, with each of `units` loaded (a hook's wait for the
+    /// starter it launched, 09.29); it never starts one.
+    pub fn types_answer(&self, units: &[String], waits: Waits) -> bool {
+        self.place(&ServerName::Types).is_ok_and(|place| client::answers(&place, units, waits))
     }
 
     /// The state `forge status` shows for `name`, named `label` (06.118, 06.119); it never starts it.

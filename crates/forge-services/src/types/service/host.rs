@@ -91,10 +91,11 @@ pub fn serve(root: &Path, place: &Place, world: HostWorld<'_>) -> Result<(), Ser
     Ok(())
 }
 
-/// A running instance: where its jobs go, and what it says.
+/// A running instance: where its jobs go, what it says, and whether its server waits for a relayed client.
 struct Instance {
     jobs: Sender<Job>,
     state: Arc<InstanceState>,
+    lazy: bool,
 }
 
 struct Host<'scope, 'env> {
@@ -224,7 +225,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
             }
         };
         let key = match self.config(unit) {
-            Err(why) => return Some(Response::failed(Failure::Failed, why)),
+            Err(why) => return Some(Response::failed(Failure::NotLoaded, why)),
             Ok(config) => match config.languages.get(&slot) {
                 Some(language) => language.key.clone(),
                 None if matches!(req, Request::Served { .. }) => {
@@ -274,7 +275,8 @@ impl<'scope, 'env> Host<'scope, 'env> {
         self.sync();
     }
 
-    /// Starts the instances the units use and none runs, stops those no unit uses, and publishes the units.
+    /// Starts the instances the units use and none runs, starts the server of one spawned waiting for a relayed client
+    /// that a unit now wants at once (06.125), stops those no unit uses, and publishes the units.
     fn sync(&mut self) {
         let mut wanted: BTreeMap<Fingerprint, (TypesConfig, bool)> = BTreeMap::new();
         for config in self.units.values() {
@@ -296,13 +298,16 @@ impl<'scope, 'env> Host<'scope, 'env> {
             self.relayed.retain(|_, k| *k != key);
         }
         for (key, (mut config, lazy)) in wanted {
-            if self.instances.contains_key(&key) {
+            if let Some(instance) = self.instances.get_mut(&key) {
+                if instance.lazy && !lazy && instance.jobs.send(Job::Start).is_ok() {
+                    instance.lazy = false;
+                }
                 continue;
             }
             if let Some(language) = config.languages.values_mut().next() {
                 language.lazy = lazy;
             }
-            let instance = self.spawn(config);
+            let instance = self.spawn(config, lazy);
             self.instances.insert(key, instance);
         }
         let units: BTreeMap<String, UnitView> = self
@@ -323,7 +328,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
     }
 
     /// Starts an instance on a thread of its own.
-    fn spawn(&mut self, config: TypesConfig) -> Instance {
+    fn spawn(&mut self, config: TypesConfig, lazy: bool) -> Instance {
         let (jobs, rx) = mpsc::channel::<Job>();
         let state = Arc::new(InstanceState { folder: config.folder.clone(), ..InstanceState::default() });
         let label = config.languages.keys().next().cloned().unwrap_or_default();
@@ -352,7 +357,7 @@ impl<'scope, 'env> Host<'scope, 'env> {
             service.run(&rx);
             service.stop_all();
         });
-        Instance { jobs, state }
+        Instance { jobs, state, lazy }
     }
 
     /// Files changed (06.128): a unit's `type_environment` file restarts that unit's servers; a source file is

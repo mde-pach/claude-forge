@@ -196,8 +196,7 @@ pub(crate) fn prepare(
 pub(crate) fn coverings<'a, 'c>(
     plan: &'a Plan<'_, '_>,
     actives: &'a [ActiveFormatter<'a, 'c>],
-    resolved: &mut Resolutions,
-    tools: &ToolTable<'_>,
+    resolved: &mut Resolutions<'_>,
     units: &FactsUnits,
 ) -> Vec<Covering<'a>> {
     let facts = plan.facts();
@@ -207,7 +206,7 @@ pub(crate) fn coverings<'a, 'c>(
             let dir = facts.units().get(f.unit).dir().to_owned();
             let unit = units.at(&dir);
             let root = unit.root().to_path_buf();
-            let tool = resolved.add(tools, unit, &f.tool).as_ref().ok()?.clone();
+            let tool = resolved.add(unit, &f.tool).ok()?;
             Some(Covering {
                 tool,
                 dir: if dir.is_empty() { root.to_path_buf() } else { root.join(&dir) },
@@ -220,15 +219,15 @@ pub(crate) fn coverings<'a, 'c>(
 
 /// The resolution of every tool an active rule's enforcement runs, in its unit, and of every tool an active
 /// capability needs, at the root.
-pub(crate) fn plan_tools(plan: &Plan<'_, '_>, tools: &ToolTable<'_>, units: &FactsUnits) -> Resolutions {
-    let mut table = Resolutions::default();
+pub(crate) fn plan_tools<'t>(plan: &Plan<'_, '_>, tools: &'t ToolTable<'t>, units: &FactsUnits) -> Resolutions<'t> {
+    let mut table = Resolutions::new(tools);
     let facts = plan.facts();
     for rule in plan.rules() {
         for ru in &rule.units {
             let dir = facts.units().get(ru.unit).dir();
             for e in &ru.enforcements {
                 for tool in e.enforcement.tools() {
-                    table.add(tools, units.at(dir), tool);
+                    let _ = table.add(units.at(dir), tool);
                 }
             }
         }

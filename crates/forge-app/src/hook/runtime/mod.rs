@@ -163,7 +163,8 @@ impl<'a> Live<'a> {
             };
             let project = self.stages.project();
             let records: Vec<(&str, &Path)> = records.iter().map(|(s, p)| (*s, p.as_path())).collect();
-            if let Some(fresh) = cache.fresh(project, &records, || self.stages.repo_files().ok()) {
+            let listed = || self.stages.repo_files().ok();
+            if let Some(fresh) = cache.fresh(project, &records, listed, |a| self.stages.tools_same(a)) {
                 return Ok(fresh);
             }
             let mut plan = SessionPlan::of(self.stages.plan()?, self.stages.catalog()?);
@@ -396,6 +397,7 @@ impl Ports for Live<'_> {
     }
 
     fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError> {
+        types::before_stop(self);
         self.run(Asked::TurnEnd, turn)
     }
 

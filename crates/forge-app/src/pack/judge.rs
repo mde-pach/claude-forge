@@ -177,8 +177,8 @@ impl RuleCases<'_> {
         checking(self.ctx, o, |c| self.run_case(c, case, shared, &request)).map_err(err)?
     }
 
-    /// The case's run: the type service started and the units the rule asks it for loaded, as `forge check` does
-    /// (06.126; kept for the next cases of this repository), then the rule alone run.
+    /// The case's run: the type service started and the plan's type units loaded, as `forge check` does (06.126;
+    /// kept for the next cases of this repository), then the rule alone run.
     fn run_case(
         &self,
         c: &Checker<'_, '_, '_>,
@@ -194,8 +194,7 @@ impl RuleCases<'_> {
         shared.typed.extend(typed.iter().cloned());
         // Known before it starts: an interrupt while it starts waits for it, then stops it.
         let sockets: Vec<PathBuf> = self.types_socket(shared).into_iter().collect();
-        let started =
-            self.started.starting(sockets, || c.start_types(&typed)).ok_or_else(|| "interrupted".to_owned())?;
+        let started = self.started.starting(sockets, || c.start_types()).ok_or_else(|| "interrupted".to_owned())?;
         let only = BTreeSet::from([rule.id.clone()]);
         let mut result = c.run(request, Some(&only));
         // A case is judged by its rule, never by how busy the machine is: a type service that could not answer

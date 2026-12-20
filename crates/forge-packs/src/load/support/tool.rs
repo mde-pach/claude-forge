@@ -8,6 +8,7 @@ use crate::issues::{Origin, ptr};
 use crate::load::{Ctx, Found};
 use crate::model::code::kind;
 use crate::model::condition::Site;
+use crate::model::ecosystem::EnvEntry;
 use crate::model::support::{
     Codes, Errors, Operation, Rename, ServedAsk, SourceSpec, Substitute, SubstituteWhen, Tool, Usage,
 };
@@ -27,7 +28,7 @@ struct ReadTool {
 }
 
 /// Tools: one pack each (02.4, 06.2), a project pack's replacing a bundled one (06.3, 02.30).
-pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
+pub(crate) fn compile_tools(found: Vec<Found>, envs: &[EnvEntry], ctx: &mut Ctx<'_>) -> BTreeMap<ToolId, Tool> {
     let read: Vec<ReadTool> = found.into_iter().filter_map(|f| read_tool(f, ctx)).collect();
     // The tools a release is pinned for: a bundled file's provision, or the one an override replaced.
     let provisioned: BTreeSet<ToolId> = read
@@ -36,10 +37,12 @@ pub(crate) fn compile_tools(found: Vec<Found>, ctx: &mut Ctx<'_>) -> BTreeMap<To
         .map(|t| t.id.clone())
         .collect();
     check_providers(&read, ctx);
+    check_cycles(&read, envs, ctx);
     read.into_iter().map(|t| (t.id.clone(), tool(t, &provisioned, ctx))).collect()
 }
 
-/// 06.151: a `provided` value names a loaded tool and one of its operations, as an operation call must (06.40, 06.41).
+/// 06.151: a `provided` value names another loaded tool and one of its operations, as an operation call must (06.40,
+/// 06.41).
 fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
     for t in read {
         for (name, p) in t.wire.provided.iter().flatten() {
@@ -51,6 +54,67 @@ fn check_providers(read: &[ReadTool], ctx: &mut Ctx<'_>) {
                 Some(_) => continue,
             };
             ctx.issues.error(&t.found.file.file, ptr(&ptr("/provided", name), "from"), why);
+        }
+    }
+}
+
+/// The tools resolving `t` resolves first, each with how: its `provided` values' providers (06.151), and, for a
+/// tool with a `project` source, the Forge tool that is the first word of a `launch` of an environment of an
+/// ecosystem it names a package of, or of any when it names none (06.18).
+fn needs<'r>(t: &'r ReadTool, envs: &'r [EnvEntry]) -> Vec<(&'r str, String)> {
+    let mut out: Vec<(&str, String)> = t
+        .wire
+        .provided
+        .iter()
+        .flatten()
+        .map(|(name, p)| (p.from.tool.as_str(), format!("provides {name} from")))
+        .collect();
+    let project = t
+        .wire
+        .source
+        .iter()
+        .any(|s| matches!(s, wt::SourceEntry::Bare(wt::SourceKind::Project) | wt::SourceEntry::Project(_)));
+    if project {
+        let named =
+            |eco: &EcosystemId| t.wire.packages.as_ref().is_none_or(|p| p.is_empty() || p.contains_key(eco.as_str()));
+        for env in envs.iter().filter(|e| named(&e.ecosystem)) {
+            if let Some(first) = env.launch.as_ref().and_then(|l| l.first()).filter(|w| *w != t.id.as_str()) {
+                out.push((first.as_str(), format!("is launched ({} {}) by", env.ecosystem, env.manager)));
+            }
+        }
+    }
+    out
+}
+
+/// 06.151, 06.18: no tool leads back to itself through the providers of its `provided` values and the launchers
+/// of its environments, followed (resolving it would wait on itself), bundled and project tool files alike.
+fn check_cycles(read: &[ReadTool], envs: &[EnvEntry], ctx: &mut Ctx<'_>) {
+    let by_id = |id: &str| read.iter().find(|o| o.id.as_str() == id);
+    for t in read {
+        // the path from `t`, as `<tool> <how> <tool>` steps, to each tool reached
+        let mut paths: BTreeMap<&str, Vec<String>> = BTreeMap::new();
+        let mut next: Vec<(&ReadTool, Vec<String>)> = vec![(t, Vec::new())];
+        let mut cycle = None;
+        while let Some((at, path)) = next.pop() {
+            for (to, how) in needs(at, envs) {
+                let mut step = path.clone();
+                step.push(format!("{} {how} {to}", at.id));
+                if to == t.id.as_str() {
+                    cycle = Some(step);
+                    break;
+                }
+                if let Some(o) = by_id(to).filter(|_| !paths.contains_key(to)) {
+                    paths.insert(o.id.as_str(), step.clone());
+                    next.push((o, step));
+                }
+            }
+            if cycle.is_some() {
+                break;
+            }
+        }
+        if let Some(steps) = cycle {
+            let why = format!("invalid tool: {} leads back to itself: {}", t.id, steps.join(", "));
+            ctx.issues.error(&t.found.file.file, "", why);
         }
     }
 }

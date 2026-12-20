@@ -119,8 +119,8 @@ impl fmt::Display for Refusal {
     }
 }
 
-/// How long a run of a tool outside a rule run may take when its caller gives no time (06.165): pack code's call,
-/// an audit, a setup's operation, a formatter.
+/// How long a run of a tool outside a rule run may take when its caller gives no time (06.165): pack code's call
+/// outside a rule run, an audit, a setup's operation, a formatter.
 pub const OUTSIDE_RUN_TIMEOUT: Duration = Duration::from_secs(300);
 
 /// What one invocation of an operation gets, beyond the call's arguments.

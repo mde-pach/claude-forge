@@ -25,6 +25,9 @@ pub trait Tools: Sync {
 
     /// Every unit's environment, each once (03.66).
     fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord>;
+
+    /// The invocation's downloads: the trigger's run policy unless `FORGE_NO_DOWNLOAD` forbids them (06.96, 06.97).
+    fn downloads(&self) -> crate::Downloads;
 }
 
 /// The units of a repository as tool resolution sees them: the composition root builds them from the project
@@ -73,6 +76,10 @@ impl Tools for ToolBench<'_> {
 
     fn runner(&self) -> ToolRunner<'_> {
         self.runner
+    }
+
+    fn downloads(&self) -> crate::Downloads {
+        self.table.downloads()
     }
 
     fn spec(&self, tool: &ToolId) -> Option<&Tool> {

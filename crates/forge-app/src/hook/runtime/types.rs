@@ -1,7 +1,7 @@
-//! The type service as the session uses it (09.29, 09.39, 09.66–09.68, 09.102): registered with at SessionStart
-//! (its one starter launched detached, which starts it when none answers and loads the units; then waited for
-//! briefly so the session is registered in that same SessionStart), told the files a new turn found changed, asked
-//! after an edit (never started then), and left at SessionEnd.
+//! The type service as the session uses it (09.29, 09.39, 09.66–09.68, 09.102): its one starter launched detached at
+//! SessionStart and at Stop (it starts the service when none answers, registers the session and loads every type
+//! unit of the plan), then waited for within the hook's budget, which never bounds the start; told the files a new
+//! turn found changed, asked after an edit (never started then), and left at SessionEnd.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -44,8 +44,8 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
     };
     let session = live.env.session.as_str();
     match effect {
-        TypesEffect::Start(_) => {
-            if let Some(note) = client(live, "", HOOK_WAITS).and_then(|c| start(live, project, &c, session)) {
+        TypesEffect::Start => {
+            if let Some(note) = start(live, project, session) {
                 forge_core::output::record(notes, note);
             }
         }
@@ -64,39 +64,65 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
     }
 }
 
-/// Registers the session with the type service (09.29). The one starter is launched detached (`forge serve start
-/// types`: it starts the service when none answers, under its supervision record's lock and its own start wait, a
-/// start in progress waited for, never doubled, and loads each unit whose rules need it with the configuration it
-/// prepares, 06.124), and the session is registered as soon as the service answers within the SessionStart budget,
-/// which bounds this wait only, never the start; `FORGE_SERVERS=off` never starts one. The note that the session is
-/// not registered.
-fn start(live: &Live<'_>, project: &Project, client: &TypesClient, session: &str) -> Option<Note> {
+/// Launches the one starter detached (`forge serve start types <session>`: it starts the service when none answers,
+/// under its supervision record's lock and its own start wait, a start in progress waited for, never doubled; then
+/// registers the session with the service that answers with the wanted fingerprint and loads every type unit of the
+/// plan with the configuration it prepares, 06.124), and waits, within the type-service start budget, which bounds
+/// this wait only, never the start, for that service to answer with each of `units` loaded (09.29). Whether it
+/// answered in time; `FORGE_SERVERS=off` never starts one. The note that it could not be launched.
+fn launch(live: &Live<'_>, project: &Project, session: &str, units: &[String]) -> Result<bool, Note> {
     let world = live.world;
     if world.env.servers() == Switch::Off {
-        return None;
+        return Ok(false);
     }
-    let inv = Invocation::new(live.ctx.exe).args(ServerName::start_types_args()).cwd(&project.root);
+    let inv = Invocation::new(live.ctx.exe).args(ServerName::start_types_args(session)).cwd(&project.root);
     if let Err(e) = world.proc.spawn_detached(&inv) {
-        return Some(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
+        return Err(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
     }
+    let runtime = live.stages.project().runtime(live.ctx.exe);
     let until = std::time::Instant::now() + live.budgets.types_start;
     loop {
-        if client.register(session).is_ok() {
-            return None;
+        if runtime.types_answer(units, HOOK_WAITS) {
+            return Ok(true);
         }
         if std::time::Instant::now() >= until {
-            break;
+            return Ok(false);
         }
         std::thread::sleep(HOOK_WAITS.poll);
     }
-    Some(Note::new(
-        NoteKind::Machine,
-        format!(
-            "{} did not answer within {} s of the session's start, so the session is not registered with it; the next session start registers it.",
-            label_of(),
-            live.budgets.types_start.as_secs()
-        ),
-    ))
+}
+
+/// SessionStart (09.29): the starter launched for the session, which it registers. The note that the session is not
+/// registered: the service did not answer within the budget.
+fn start(live: &Live<'_>, project: &Project, session: &str) -> Option<Note> {
+    match launch(live, project, session, &[]) {
+        Ok(true) => None,
+        Err(note) => Some(note),
+        Ok(false) if live.world.env.servers() == Switch::Off => None,
+        Ok(false) => Some(Note::new(
+            NoteKind::Machine,
+            format!(
+                "{} did not answer within {} s of the session's start, so the session is not registered with it; the next session start registers it.",
+                label_of(),
+                live.budgets.types_start.as_secs()
+            ),
+        )),
+    }
+}
+
+/// Stop (09.29, 06.126): when an active rule needs the type service, its starter launched as at SessionStart, so a
+/// service that idled, crashed or runs with another configuration is started and every type unit loaded; the run
+/// waits for it within the hook's budget only. A code question the service cannot answer then is skipped with its
+/// note (08.29).
+pub(super) fn before_stop(live: &Live<'_>) {
+    let (Some(project), Ok(plan)) = (&live.scope.project, live.stages.plan()) else {
+        return;
+    };
+    let units = plan.type_units(|_| true);
+    if units.is_empty() {
+        return;
+    }
+    let _ = launch(live, project, live.env.session.as_str(), &units);
 }
 
 /// How a note starts with the service: `The type service`.
@@ -200,7 +226,13 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>)
         }
         match client.diagnostics(&lang, &diag, false) {
             Ok(found) => answer.lines.extend(found.iter().map(line)),
-            Err(TypesError::Call(CallError::NotRunning(_)) | TypesError::Loading | TypesError::Stopping) => {}
+            // a unit no starter handed the service is silent: the next Stop or check loads it (09.67)
+            Err(
+                TypesError::Call(CallError::NotRunning(_))
+                | TypesError::Loading
+                | TypesError::Stopping
+                | TypesError::NotLoaded(_),
+            ) => {}
             Err(e) => answer.notes.push(e.note()),
         }
     }

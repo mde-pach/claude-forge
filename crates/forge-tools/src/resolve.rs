@@ -402,10 +402,18 @@ impl<'w> ToolTable<'w> {
         cell.get_or_init(|| self.resolve_now(unit, tool)).clone()
     }
 
-    /// Whether `tool` is configured for the unit at `unit_dir` (06.20, 06.56, 04.47): the one answer, the plan's and
-    /// the run's. A tool Forge does not know counts as configured, so the plan places it and the run reports it.
+    /// The resolution of `tool` in the unit at `unit_dir`, when one was made (its memo, never a resolution of its
+    /// own).
+    fn made(&self, tool: &ToolId, unit_dir: &str) -> Option<Resolution> {
+        let all = self.resolutions.lock().unwrap_or_else(PoisonError::into_inner);
+        all.get(&(tool.clone(), unit_dir.to_owned()))?.get().cloned()
+    }
+
+    /// Whether `tool` is configured for the unit at `unit_dir` (06.20, 06.56, 04.47): the one answer, the plan's, the
+    /// run's and the hook cache's check of a plan's answers (09.20). A tool Forge does not know counts as configured,
+    /// so the plan places it and the run reports it.
     pub fn configured(&self, tool: &ToolId, unit_dir: &str) -> bool {
-        configured(self.specs.get(tool).map(AsRef::as_ref), &self.root, unit_dir)
+        self.specs.get(tool).is_none_or(|s| crate::config::configured(s, &self.root, unit_dir))
     }
 
     /// Whether the project itself configures `tool` for the unit at `unit_dir` (05.68): Forge's own layer aside.
@@ -423,7 +431,7 @@ impl<'w> ToolTable<'w> {
         for s in &spec.substitutes {
             match &s.when {
                 SubstituteWhen::Holds(c) if unit.holds(c) => {
-                    return self.resolve_one(unit, tool, &s.tool, false);
+                    return self.resolve_one(unit, tool, &s.tool);
                 }
                 SubstituteWhen::Holds(_) => {}
                 SubstituteWhen::Unavailable => {
@@ -431,17 +439,16 @@ impl<'w> ToolTable<'w> {
                 }
             }
         }
-        match (self.resolve_one(unit, tool, tool, false), fallback) {
-            (Err(why), Some(sub)) => self.resolve_one(unit, tool, sub, false).map_err(|_| why),
+        match (self.resolve_one(unit, tool, tool), fallback) {
+            (Err(why), Some(sub)) => self.resolve_one(unit, tool, sub).map_err(|_| why),
             (r, _) => r,
         }
     }
 
-    /// `nested`: resolving a launcher's program (06.18), whose own launch is not resolved again.
-    fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId, nested: bool) -> Resolution {
+    fn resolve_one(&self, unit: &dyn UnitView, requested: &ToolId, id: &ToolId) -> Resolution {
         let spec = self.specs.get(id).ok_or_else(|| Unavailable::NoTool { tool: id.clone() })?;
         let mut declared_missing = None;
-        let mut found = self.search(unit, spec, nested, &mut declared_missing).found(&spec.label)?;
+        let mut found = self.search(unit, spec, &mut declared_missing).found(&spec.label)?;
         let resolved = |found: Found, version: Option<Version>| {
             let mut notes = Vec::new();
             if let Some(missing) = &declared_missing
@@ -450,7 +457,7 @@ impl<'w> ToolTable<'w> {
                 let v = version.as_ref().map(|v| format!(" {v}")).unwrap_or_default();
                 notes.push(format!("{missing}; Forge's {id}{v} runs instead"));
             }
-            let values = if nested { BTreeMap::new() } else { self.values(unit, spec, &mut notes) };
+            let values = self.values(unit, spec, &mut notes);
             ResolvedTool {
                 requested: requested.clone(),
                 tool: id.clone(),
@@ -523,45 +530,37 @@ impl<'w> ToolTable<'w> {
         Self::names(spec).iter().find_map(|n| self.search_path().find(n))
     }
 
-    /// The launch words with their program at its resolved path when the program is a Forge tool (06.18): `None`
-    /// when that tool resolves to nothing in the unit. Its pin serves when the tool's own sources find nothing, and is
+    /// The launch words with their program at its resolved path when the program is a Forge tool (06.18): that
+    /// tool's one resolution in the unit (06.11), else its pin when its own sources do not name it (a pinned source
+    /// already tried it), else `None`; a launcher leading back to the tool is refused at load (06.18). Its pin is
     /// never exposed (06.102); a program that is no Forge tool stays a word looked up on the search path.
-    fn launch_words(
-        &self,
-        unit: &dyn UnitView,
-        spec: &Tool,
-        mut argv: Vec<String>,
-        nested: bool,
-    ) -> Option<Vec<String>> {
+    fn launch_words(&self, unit: &dyn UnitView, spec: &Tool, mut argv: Vec<String>) -> Option<Vec<String>> {
         let Ok(program) = ToolId::parse(&argv[0]) else {
             return Some(argv);
         };
         let Some(launcher) = self.specs.get(&program).filter(|l| l.id != spec.id) else {
             return Some(argv);
         };
-        if nested {
-            return None;
-        }
-        let words = match self.resolve_one(unit, &program, &program, true) {
+        let words = match self.resolve(unit, &program) {
             Ok(t) => t.argv,
-            Err(_) => {
-                let pin = launcher.provision.as_ref()?;
-                vec![self.pin_exe(pin)?.to_string_lossy().into_owned()]
+            Err(_) if !launcher.is_pinned() => {
+                vec![self.pin_exe(launcher.provision.as_ref()?)?.to_string_lossy().into_owned()]
             }
+            Err(_) => return None,
         };
         argv.splice(0..1, words);
         Some(argv)
     }
 
     /// `declared_missing`: set when a `declared: true` entry found nothing in a unit that declares the tool (06.20).
-    fn search(&self, unit: &dyn UnitView, spec: &Tool, nested: bool, declared_missing: &mut Option<String>) -> Search {
+    fn search(&self, unit: &dyn UnitView, spec: &Tool, declared_missing: &mut Option<String>) -> Search {
         let mut looked = Vec::new();
         let mut pin_missing = None;
         for source in &spec.sources {
             let searched = match source {
                 SourceSpec::Project { declared, runtime } => {
                     looked.push(Provenance::Repo);
-                    let found = self.in_environment(unit, spec, runtime.as_deref(), nested);
+                    let found = self.in_environment(unit, spec, runtime.as_deref());
                     if found.is_none() && *declared && unit.declares(spec) {
                         *declared_missing = Some(Self::declared_missing(unit, spec));
                     }
@@ -592,7 +591,7 @@ impl<'w> ToolTable<'w> {
     }
 
     /// The tool in the unit's environment (06.17), or run by its `launch` (06.18).
-    fn in_environment(&self, unit: &dyn UnitView, spec: &Tool, runtime: Option<&str>, nested: bool) -> Option<Found> {
+    fn in_environment(&self, unit: &dyn UnitView, spec: &Tool, runtime: Option<&str>) -> Option<Found> {
         let names = Self::names(spec);
         for env in environments_of(unit, spec) {
             let installed = env.bin.as_ref().and_then(|d| names.iter().map(|n| d.join(n)).find(|p| is_executable(p)));
@@ -601,7 +600,7 @@ impl<'w> ToolTable<'w> {
                 && (installed.is_some() || (env.bin.is_none() && unit.declares(spec)))
             {
                 let words = launch.iter().map(|w| forge_core::template::fill(w, &[("tool", &names[0])])).collect();
-                if let Some(argv) = self.launch_words(unit, spec, words, nested) {
+                if let Some(argv) = self.launch_words(unit, spec, words) {
                     return Some(Found {
                         exe: PathBuf::from(&argv[0]),
                         argv,
@@ -736,39 +735,43 @@ pub fn executables(spec: &Tool) -> Vec<String> {
 // ---------------------------------------------------------------------------------------------------------------
 // A selection of resolutions
 
-/// Whether `spec`'s tool is configured for the unit at `unit_dir` of the base `root` (06.20, 06.56, 04.47): a tool
-/// Forge does not know (`None`) counts as configured. The one implementation, behind [`ToolTable::configured`] and
-/// the hook cache's check of a plan's answers (09.20).
-pub fn configured(spec: Option<&Tool>, root: &Path, unit_dir: &str) -> bool {
-    spec.is_none_or(|s| crate::config::configured(s, root, unit_dir))
+/// The resolutions a report lists (a plan's rules' and formatters' tools, as `forge apply` and `forge status` show
+/// them): the (tool, unit directory) pairs asked of the table, each read from its one resolution (06.11).
+#[derive(Debug, Clone)]
+pub struct Resolutions<'t> {
+    table: &'t ToolTable<'t>,
+    asked: std::collections::BTreeSet<(ToolId, String)>,
 }
 
-/// Some resolutions read from the table, by (tool, unit directory): those of a plan's rules and formatters, as
-/// `forge apply` and `forge status` list them.
-#[derive(Debug, Clone, Default)]
-pub struct Resolutions {
-    entries: BTreeMap<(ToolId, String), Resolution>,
-}
-
-impl Resolutions {
-    /// `tool` in `unit`, resolved by `table` and kept here.
-    pub fn add(&mut self, table: &ToolTable<'_>, unit: &dyn UnitView, tool: &ToolId) -> &Resolution {
-        self.entries.entry((tool.clone(), unit.dir().to_owned())).or_insert_with(|| table.resolve(unit, tool))
+impl<'t> Resolutions<'t> {
+    /// None asked yet of `table`.
+    pub fn new(table: &'t ToolTable<'t>) -> Resolutions<'t> {
+        Resolutions { table, asked: std::collections::BTreeSet::new() }
     }
 
-    /// The resolution kept, if any.
-    pub fn get(&self, tool: &ToolId, unit_dir: &str) -> Option<&Resolution> {
-        self.entries.get(&(tool.clone(), unit_dir.to_owned()))
+    /// `tool` in `unit`, resolved by the table and listed here.
+    pub fn add(&mut self, unit: &dyn UnitView, tool: &ToolId) -> Resolution {
+        self.asked.insert((tool.clone(), unit.dir().to_owned()));
+        self.table.resolve(unit, tool)
     }
 
-    /// Every resolution, by (tool, unit directory).
-    pub fn iter(&self) -> impl Iterator<Item = (&ToolId, &str, &Resolution)> {
-        self.entries.iter().map(|((t, u), r)| (t, u.as_str(), r))
+    /// The resolution listed, if any.
+    pub fn get(&self, tool: &ToolId, unit_dir: &str) -> Option<Resolution> {
+        if !self.asked.contains(&(tool.clone(), unit_dir.to_owned())) {
+            return None;
+        }
+        self.table.made(tool, unit_dir)
+    }
+
+    /// Every resolution listed, by (tool, unit directory).
+    pub fn iter(&self) -> impl Iterator<Item = (&ToolId, &str, Resolution)> {
+        self.asked.iter().filter_map(|(t, u)| Some((t, u.as_str(), self.table.made(t, u)?)))
     }
 
     /// The note of the version problem of each resolved tool an active rule calls (06.42), for `forge apply` and
     /// `forge status`: `<tool> <version> is newer than the releases Forge's tool file was proven on …`.
-    pub fn version_lines(&self, specs: &ToolSpecs) -> Vec<String> {
+    pub fn version_lines(&self) -> Vec<String> {
+        let specs = self.table.specs();
         let mut out = Vec::new();
         for (_, _, r) in self.iter() {
             match r {

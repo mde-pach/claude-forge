@@ -362,8 +362,11 @@ pub struct ActionRequest {
     pub change: Coverage,
     /// The action's `with`.
     pub with: Map<String, Value>,
-    /// The run policy's download cell.
+    /// The invocation's downloads: the run policy's cell, `forbidden` under `FORGE_NO_DOWNLOAD` (06.96, 06.97).
     pub downloads: Downloads,
+    /// The action's time left, in milliseconds: its own timeout or the run's budget, whichever ends first (08.31,
+    /// 08.54). Its tool calls through the SDK are stopped when it ends (08.55).
+    pub timeout_ms: u64,
     /// A directory of the call's own, absolute.
     pub tmp: PathBuf,
 }

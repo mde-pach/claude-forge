@@ -331,6 +331,7 @@ impl PlanCache {
         project: &Project<'_>,
         records: &[(&str, &Path)],
         listed: impl FnOnce() -> Option<RepoFiles>,
+        tools_same: impl FnOnce(&[ToolAnswer]) -> bool,
     ) -> Option<SessionPlan> {
         let cached = self.file.read()?;
         if cached.key != project.fingerprint(records, &cached.files()) {
@@ -341,7 +342,7 @@ impl PlanCache {
             .matching(files.paths().iter().map(String::as_str));
         let same = now.iter().eq(cached.condition_files.iter()) && files.still(&cached.trace);
         drop(files);
-        (same && project.tools_same(&cached.tool_configs)).then_some(cached)
+        (same && tools_same(&cached.tool_configs)).then_some(cached)
     }
 
     /// Stores `plan` with its fingerprint.

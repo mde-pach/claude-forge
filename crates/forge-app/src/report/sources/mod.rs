@@ -36,7 +36,7 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     /// The decisions the plan was built with.
     pub(crate) decisions: &'a Decisions<'c>,
     pub(crate) prepared: &'a Prepared,
-    pub(crate) table: &'a Resolutions,
+    pub(crate) table: &'a Resolutions<'a>,
     pub(crate) specs: &'a ToolSpecs,
     pub(crate) setups: &'a [SetupProposal],
     pub(crate) notes: Vec<Note>,
