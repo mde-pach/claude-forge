@@ -195,6 +195,11 @@ impl Env {
         self.absolute_path("XDG_STATE_HOME")
     }
 
+    /// `FORGE_DEBUG`: the debug log (11.39), when absolute.
+    pub fn debug_log(&self) -> Option<PathBuf> {
+        self.absolute_path("FORGE_DEBUG")
+    }
+
     /// `FORGE_TOOL_CACHE`: a read-only tool cache looked up before the cache root's (spec 12), when absolute.
     pub fn tool_cache(&self) -> Option<PathBuf> {
         self.absolute_path("FORGE_TOOL_CACHE")

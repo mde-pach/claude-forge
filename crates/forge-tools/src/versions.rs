@@ -3,19 +3,16 @@
 //! across runs until the identity changes, the most recently used entries kept. A value with an owner: the
 //! resolver holds it, [`VersionCache::save`] writes it back.
 
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::os::unix::fs::MetadataExt;
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::OnceLock;
 
-use forge_core::fs::write_atomic;
+use forge_core::state::StateFile;
 use forge_core::version::Version;
 use forge_core::world::home::Home;
 use serde::{Deserialize, Serialize};
-
-/// The file under `<state>/facts/`.
-const FILE: &str = "tool-versions.json";
 
 /// An executable's identity: its path, size and modification time, and those of the file it resolves to.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord, Hash, Serialize, Deserialize)]
@@ -53,14 +50,32 @@ struct Stored {
     entries: BTreeMap<String, Entry>,
 }
 
+impl Stored {
+    /// Keeps `text` under `key` as the most recently used entry, the least recently used past [`ENTRIES`] dropped.
+    fn keep(&mut self, key: &str, text: &str) {
+        self.counter += 1;
+        self.entries.insert(key.to_owned(), Entry { version: text.to_owned(), used: self.counter });
+        let over = self.entries.len().saturating_sub(ENTRIES);
+        if over > 0 {
+            let mut by_age: Vec<(u64, String)> = self.entries.iter().map(|(k, e)| (e.used, k.clone())).collect();
+            by_age.sort();
+            for (_, k) in by_age.into_iter().take(over) {
+                self.entries.remove(&k);
+            }
+        }
+    }
+}
+
 /// The entries kept (06.12).
 const ENTRIES: usize = 200;
 
-/// The cross-run version cache.
+/// The cross-run version cache: read once, the entries this process kept written back by [`VersionCache::save`].
 #[derive(Debug)]
 pub struct VersionCache {
-    file: PathBuf,
+    file: StateFile<Stored>,
     stored: std::sync::Mutex<Stored>,
+    /// The keys this process used or kept: what [`VersionCache::save`] writes.
+    kept: std::sync::Mutex<BTreeSet<String>>,
     loaded: OnceLock<()>,
 }
 
@@ -68,17 +83,17 @@ impl VersionCache {
     /// The cache of `home`; read on first use.
     pub fn new(home: &Home) -> VersionCache {
         VersionCache {
-            file: home.facts_dir().join(FILE),
+            file: StateFile::new(home, home.tool_versions()),
             stored: std::sync::Mutex::new(Stored::default()),
+            kept: std::sync::Mutex::new(BTreeSet::new()),
             loaded: OnceLock::new(),
         }
     }
 
     fn load(&self) {
         self.loaded.get_or_init(|| {
-            let read: Option<Stored> = fs::read(&self.file).ok().and_then(|b| serde_json::from_slice(&b).ok());
-            if let (Some(s), Ok(mut st)) = (read, self.stored.lock()) {
-                *st = s;
+            if let Ok(mut st) = self.stored.lock() {
+                *st = self.file.read();
             }
         });
     }
@@ -89,13 +104,7 @@ impl VersionCache {
 
     /// What `identity` reported for `args`, when known.
     pub fn get(&self, identity: &Identity, args: &[String]) -> Option<Version> {
-        self.load();
-        let mut st = self.stored.lock().ok()?;
-        st.counter += 1;
-        let now = st.counter;
-        let e = st.entries.get_mut(&Self::key(identity, args))?;
-        e.used = now;
-        Version::parse(&e.version).ok()
+        Version::parse(&self.answer(&Self::key(identity, args))?).ok()
     }
 
     /// Remembers what `identity` reported for `args`.
@@ -103,45 +112,37 @@ impl VersionCache {
         self.keep(&Self::key(identity, args), &version.to_string());
     }
 
-    /// The text kept under `key` (an environment's or a provider's answer, 03.68, 06.151), when known.
+    /// The text kept under `key` (an environment's or a provider's answer, 03.68, 06.151), when known; it is now the
+    /// most recently used.
     pub fn answer(&self, key: &str) -> Option<String> {
         self.load();
-        let mut st = self.stored.lock().ok()?;
-        st.counter += 1;
-        let now = st.counter;
-        let e = st.entries.get_mut(key)?;
-        e.used = now;
-        Some(e.version.clone())
+        let text = self.stored.lock().ok()?.entries.get(key)?.version.clone();
+        self.keep(key, &text);
+        Some(text)
     }
 
     /// Keeps `text` under `key`.
     pub fn keep(&self, key: &str, text: &str) {
         self.load();
-        let Ok(mut st) = self.stored.lock() else {
-            return;
-        };
-        st.counter += 1;
-        let used = st.counter;
-        st.entries.insert(key.to_owned(), Entry { version: text.to_owned(), used });
-        let over = st.entries.len().saturating_sub(ENTRIES);
-        if over > 0 {
-            let mut by_age: Vec<(u64, String)> = st.entries.iter().map(|(k, e)| (e.used, k.clone())).collect();
-            by_age.sort();
-            for (_, k) in by_age.into_iter().take(over) {
-                st.entries.remove(&k);
-            }
+        if let (Ok(mut st), Ok(mut kept)) = (self.stored.lock(), self.kept.lock()) {
+            st.keep(key, text);
+            kept.insert(key.to_owned());
         }
     }
 
-    /// Writes the cache back; a cache that cannot be written only costs time on the next run.
+    /// Writes the entries this process kept into the cache as it is now; a cache that cannot be written only costs
+    /// time on the next run.
     pub fn save(&self) {
-        if self.loaded.get().is_none() {
+        let (Ok(st), Ok(kept)) = (self.stored.lock(), self.kept.lock()) else { return };
+        if kept.is_empty() {
             return;
         }
-        let Ok(st) = self.stored.lock() else { return };
-        if let (Ok(bytes), Some(dir)) = (serde_json::to_vec(&*st), self.file.parent()) {
-            let _ = fs::create_dir_all(dir);
-            let _ = write_atomic(&self.file, &bytes);
-        }
+        let mut mine: Vec<(&String, &Entry)> = st.entries.iter().filter(|(k, _)| kept.contains(*k)).collect();
+        mine.sort_by_key(|(_, e)| e.used);
+        let _ = self.file.update(|now| {
+            for (key, entry) in mine {
+                now.keep(key, &entry.version);
+            }
+        });
     }
 }

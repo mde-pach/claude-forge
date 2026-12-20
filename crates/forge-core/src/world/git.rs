@@ -6,7 +6,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, OnceLock};
 
-use crate::fs::{is_executable, write_atomic};
+use crate::fs::{Mode, is_executable, write_atomic};
 use crate::world::env::Env;
 use crate::world::home::Home;
 use crate::world::proc::{ExitStatus, Invocation, Proc, ProcError};
@@ -54,7 +54,7 @@ impl Git {
         Git(Arc::new(Inner {
             proc: proc.clone(),
             path_git: env.find_executable("git"),
-            fact: home.facts_dir().join("git-exe"),
+            fact: home.git_exe(),
             exe: OnceLock::new(),
         }))
     }
@@ -87,7 +87,7 @@ impl Git {
         match real {
             Some(r) => {
                 // A cache: failing to write it only costs the lookup next time.
-                let _ = write_atomic(&self.0.fact, r.as_os_str().as_encoded_bytes());
+                let _ = write_atomic(&self.0.fact, r.as_os_str().as_encoded_bytes(), Mode::Private);
                 Some(r)
             }
             None => Some(git),

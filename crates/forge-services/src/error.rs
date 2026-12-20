@@ -39,7 +39,7 @@ pub enum ServiceError {
         /// Why.
         why: String,
     },
-    /// Another starter holds the start lock for longer than the start wait (06.115).
+    /// Another starter holds the server's supervision record for longer than the start wait (06.115).
     #[error("another process is still starting {0}")]
     Locked(String),
     /// The server did not pass its ready check within the start wait.

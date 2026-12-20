@@ -174,7 +174,8 @@ report of `forge check`, the exit codes, and every command and flag.
   for each process it ran (`ran`, `args`, `cwd`, `exit`, `ms`, `stdout_bytes`, `stderr_bytes`, and the full `stdout`
   and `stderr` of one that did not exit 0) and one for itself
   when it ends (`forge`: its arguments, `exit`, `ms`, and `cpu_ms`, its own CPU time without the processes it ran,
-  where the system gives it), each with its `pid`; what it prints is unchanged.
+  where the system gives it), and one for each state file it found unreadable (`state`: its path, `unreadable`:
+  why, 12.44), each with its `pid`; what it prints is unchanged.
 
 - **11.43** `forge statusline` reads Claude Code's status line input on stdin (its `session_id` and
   `workspace.current_dir`) and prints one line for the person, the first that holds: `forge ✗ stop blocked` (the

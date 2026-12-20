@@ -14,14 +14,15 @@ pub enum HookError {
         /// Why.
         source: std::io::Error,
     },
-    /// A stored item does not parse.
-    #[error("{}: {source}", path.display())]
-    Stored {
-        /// The file.
-        path: PathBuf,
-        /// Why.
-        source: serde_json::Error,
-    },
+    /// A state file could not be changed.
+    #[error(transparent)]
+    Stored(#[from] forge_core::state::StateError),
+    /// A file of the state root could not be written.
+    #[error(transparent)]
+    Write(#[from] forge_core::fs::WriteError),
+    /// The session's lock could not be taken.
+    #[error(transparent)]
+    Locked(#[from] forge_core::fs::LockError),
     /// git failed.
     #[error(transparent)]
     Git(#[from] forge_core::world::git::GitError),

@@ -79,9 +79,8 @@ pub trait RepoMemory: Send + Sync {
     /// What was kept last, if anything, with when it was written (nanoseconds since the epoch, by the clock that
     /// stamps the repository's files).
     fn recall(&self) -> Option<(Vec<u8>, u64)>;
-    /// Keeps `bytes` in place of what was kept. Keeping is best effort: a failure costs the next command a read,
-    /// never a wrong answer.
-    fn keep(&self, bytes: &[u8]);
+    /// Keeps `bytes` in place of what was kept. A failure costs the next command a read, never a wrong answer.
+    fn keep(&self, bytes: &[u8]) -> Result<(), forge_core::fs::WriteError>;
 }
 
 /// The memory kept in a file of Forge's state.
@@ -105,14 +104,8 @@ impl RepoMemory for MemoryFile {
         Some((bytes, u64::try_from(ns).unwrap_or(u64::MAX)))
     }
 
-    fn keep(&self, bytes: &[u8]) {
-        // Written aside then renamed: a concurrent command reads the old memory or the new one, never half of one.
-        let Some(dir) = self.path.parent() else { return };
-        let aside = dir.join(format!(".memory.{}", std::process::id()));
-        let written = std::fs::create_dir_all(dir).and_then(|()| std::fs::write(&aside, bytes));
-        if written.and_then(|()| std::fs::rename(&aside, &self.path)).is_err() {
-            let _ = std::fs::remove_file(&aside);
-        }
+    fn keep(&self, bytes: &[u8]) -> Result<(), forge_core::fs::WriteError> {
+        forge_core::fs::write_atomic(&self.path, bytes, forge_core::fs::Mode::Private)
     }
 }
 

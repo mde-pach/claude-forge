@@ -4,7 +4,7 @@
 //! - [`output`]: what Forge says: findings (for the agent), notes (for the person), grouped in an [`output::Output`].
 //! - [`world`]: the only door to the outside world: environment, home, processes, git, HTTP and clock, built once
 //!   by [`world::World::from_process`].
-//! - Utilities: [`glob`], [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`], [`toml_doc`], [`ini`], [`version`], [`fs`], [`file_uri`], [`hash`], [`shell`],
+//! - Utilities: [`glob`], [`jsonc`] (read), [`json_edit`] (edited in place), [`keypath`], [`yaml`], [`toml_doc`], [`ini`], [`version`], [`fs`], [`state`], [`file_uri`], [`hash`], [`shell`],
 //!   [`relpath`], [`archive`], [`release`], [`platform`].
 #![warn(missing_docs)]
 
@@ -25,6 +25,7 @@ pub mod platform;
 pub mod release;
 pub mod relpath;
 pub mod shell;
+pub mod state;
 pub mod template;
 pub mod text;
 pub mod toml_doc;

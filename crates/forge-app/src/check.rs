@@ -256,7 +256,6 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
         let bench = ToolBench::new(self.resolver, runner, self.units, self.root);
         let functions = Engine::new(self.plan.facts().catalog(), self.ctx.registry, approved);
         let git = world.git.repo(self.root);
-        let repo_state = world.home.repo_state_dir(self.repo);
         Check {
             plan: self.plan,
             decisions: self.decisions,
@@ -267,7 +266,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             world,
             machine: self.machine,
             git: &git,
-            repo_state: &repo_state,
+            repo: self.repo,
             only,
             ledger,
         }

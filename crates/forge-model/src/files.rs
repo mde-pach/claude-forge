@@ -39,7 +39,8 @@ impl Drop for RepoFiles {
     fn drop(&mut self) {
         if let Some(memory) = &self.memory {
             let set = &self.set;
-            memory.lock().unwrap_or_else(std::sync::PoisonError::into_inner).write(&|p| set.contains(p));
+            // Keeping the memory is best effort: one not written costs the next command a read.
+            let _ = memory.lock().unwrap_or_else(std::sync::PoisonError::into_inner).write(&|p| set.contains(p));
         }
     }
 }

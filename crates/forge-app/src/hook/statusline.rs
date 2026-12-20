@@ -28,7 +28,7 @@ pub fn statusline(world: &World, input: &[u8]) -> String {
     if !scope.applied() {
         return String::new();
     }
-    let last = scope.store.load().map(|s| s.turn.last_stop()).unwrap_or_default();
+    let last = scope.store.load().turn.last_stop();
     let notes = scope.notes.read();
     let has = |kind: NoteKind| notes.iter().any(|n| n.kind == kind);
     // the items not covered here, each once; with a forge-failure waiting, the line says failed first (11.43)

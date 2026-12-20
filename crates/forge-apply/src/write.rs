@@ -4,7 +4,7 @@
 use std::io;
 use std::path::{Path, PathBuf};
 
-use forge_core::fs::{Mode, write_atomic, write_atomic_mode};
+use forge_core::fs::{Mode, write_atomic};
 
 use crate::artifact::FileMode;
 use crate::change::{After, Change, ChangeSet};
@@ -79,9 +79,9 @@ fn current(path: &Path) -> io::Result<Option<String>> {
 fn perform(c: &Change, abs: &Path) -> io::Result<()> {
     let into = |e: forge_core::fs::WriteError| e.source;
     match &c.after {
-        After::Text { text, mode: FileMode::Plain } => write_atomic(abs, text.as_bytes()).map_err(into),
+        After::Text { text, mode: FileMode::Plain } => write_atomic(abs, text.as_bytes(), Mode::Keep).map_err(into),
         After::Text { text, mode: FileMode::Executable } => {
-            write_atomic_mode(abs, text.as_bytes(), Mode::Set(0o755)).map_err(into)
+            write_atomic(abs, text.as_bytes(), Mode::Executable).map_err(into)
         }
         After::Deleted => gone(std::fs::remove_file(abs)),
         After::DirDeleted => gone(std::fs::remove_dir_all(abs)),
@@ -115,16 +115,17 @@ const FORGE_DIR: &str = ".forge";
 
 fn write_record(cs: &ChangeSet, bases: &Bases, record: &Record) -> Result<(), WriteError> {
     let (shared, machine) = record.render(cs.level());
-    let mut stores = vec![(bases.shared_record(), shared)];
+    // the shared record is the repository's file; the machine record is Forge's own, under its state root
+    let mut stores = vec![(bases.shared_record(), shared, Mode::Keep)];
     if let Some(p) = bases.machine_record() {
-        stores.push((p.to_path_buf(), machine));
+        stores.push((p.to_path_buf(), machine, Mode::Private));
     }
-    for (path, text) in stores {
+    for (path, text, mode) in stores {
         if current(&path).ok().flatten() == text {
             continue;
         }
         let res = match text {
-            Some(t) => write_atomic(&path, t.as_bytes()).map_err(|e| e.source),
+            Some(t) => write_atomic(&path, t.as_bytes(), mode).map_err(|e| e.source),
             None => gone(std::fs::remove_file(&path)),
         };
         res.map_err(|source| WriteError::Record { path: path.clone(), source })?;

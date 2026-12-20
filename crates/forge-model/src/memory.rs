@@ -189,15 +189,16 @@ impl Memory {
     }
 
     /// Writes what changed, the files no longer listed dropped.
-    pub(crate) fn write(&mut self, listed: &dyn Fn(&str) -> bool) {
+    pub(crate) fn write(&mut self, listed: &dyn Fn(&str) -> bool) -> Result<(), forge_core::fs::WriteError> {
         if !self.changed {
-            return;
+            return Ok(());
         }
         self.kept.files.retain(|p, _| listed(p));
         self.kept.version = forge_core::FORGE_VERSION.to_owned();
         if let Ok(bytes) = serde_json::to_vec(&self.kept) {
-            self.port.keep(&bytes);
+            self.port.keep(&bytes)?;
         }
         self.changed = false;
+        Ok(())
     }
 }

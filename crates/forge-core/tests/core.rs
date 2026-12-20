@@ -676,3 +676,135 @@ fn s09_parts_are_joined_by_one_blank_line_blank_ones_dropped() {
     assert_eq!(paragraphs(["a", "  ", "b"]), Some("a\n\nb".to_owned()));
     assert_eq!(paragraphs(["", " \n"]), None);
 }
+
+// ----- state files, writes, locks and logs under the state and cache roots (12.44) -----
+
+mod state {
+    use std::collections::BTreeMap;
+    use std::os::unix::fs::PermissionsExt;
+    use std::path::{Path, PathBuf};
+    use std::time::{Duration, Instant};
+
+    use forge_core::fs::{self, Lock, LockError, Mode};
+    use forge_core::state::{StateError, StateFile};
+    use forge_core::world::env::Env;
+    use forge_core::world::home::Home;
+
+    /// A home whose roots are under `dir`, its debug log `dir/debug.log`.
+    fn home(dir: &Path) -> Home {
+        let vars = [("FORGE_HOME", dir.join("cache")), ("FORGE_DEBUG", dir.join("debug.log"))];
+        Home::from_env(&Env::from_vars(vars.map(|(k, v)| (k.into(), v.into_os_string())), None)).expect("a home")
+    }
+
+    fn mode(path: &Path) -> u32 {
+        std::fs::metadata(path).expect("metadata").permissions().mode() & 0o777
+    }
+
+    fn file(home: &Home) -> StateFile<BTreeMap<String, u32>> {
+        StateFile::new(home, home.state_root().join("a/b/counts.json"))
+    }
+
+    #[test]
+    fn s12_44_an_absent_state_file_holds_its_default() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        assert_eq!(file(&home(dir.path())).read(), BTreeMap::new());
+        assert!(!dir.path().join("debug.log").exists(), "an absent file is not told to the debug log");
+    }
+
+    #[test]
+    fn s12_44_a_state_file_that_does_not_read_is_absent_and_told_to_the_debug_log() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home);
+        fs::write_atomic(f.path(), b"{\"x\": 1", Mode::Private).expect("written");
+        assert_eq!(f.read(), BTreeMap::new());
+        let log = std::fs::read_to_string(dir.path().join("debug.log")).expect("a debug line");
+        let line: serde_json::Value = serde_json::from_str(log.trim()).expect("one JSON line");
+        assert_eq!(line["state"], f.path().to_string_lossy().as_ref());
+        assert!(line["unreadable"].as_str().is_some_and(|w| !w.is_empty()), "{line}");
+        f.update(|m| m.insert("x".to_owned(), 1)).expect("rebuilt");
+        assert_eq!(f.read(), BTreeMap::from([("x".to_owned(), 1)]));
+    }
+
+    #[test]
+    fn s12_44_state_files_and_their_directories_are_private() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home);
+        f.write(&BTreeMap::from([("x".to_owned(), 1)])).expect("written");
+        assert_eq!(mode(f.path()), 0o600);
+        assert_eq!(mode(&Lock::file_of(f.path())), 0o600);
+        for d in [home.state_root().join("a"), home.state_root().join("a/b")] {
+            assert_eq!(mode(&d), 0o700, "{}", d.display());
+        }
+        let exe = home.cache_root().join("launch/t/run");
+        fs::write_atomic(&exe, b"#!/bin/sh\n", Mode::PrivateExecutable).expect("written");
+        assert_eq!(mode(&exe), 0o700);
+        let log = home.state_root().join("x/y.log");
+        fs::append(&log, &["one".to_owned()]).expect("appended");
+        assert_eq!((mode(&log), mode(log.parent().expect("dir"))), (0o600, 0o700));
+    }
+
+    #[test]
+    fn s12_44_updates_under_the_lock_never_lose_a_change() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let home = &home;
+                s.spawn(move || {
+                    for i in 0..10 {
+                        file(home).update(|m| m.insert(format!("{t}-{i}"), i)).expect("updated");
+                    }
+                });
+            }
+        });
+        assert_eq!(file(&home).read().len(), 80);
+    }
+
+    #[test]
+    fn s12_44_a_lock_held_past_the_wait_is_locked() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home).waiting(Duration::from_millis(100));
+        let held = Lock::of(f.path(), Duration::ZERO).expect("taken");
+        let began = Instant::now();
+        assert!(matches!(Lock::of(f.path(), Duration::ZERO), Err(LockError::Locked { .. })));
+        assert!(matches!(f.update(|_| ()), Err(StateError::Lock(LockError::Locked { .. }))));
+        assert!(began.elapsed() >= Duration::from_millis(100), "the wait was not waited");
+        drop(held);
+        f.update(|m| m.insert("x".to_owned(), 1)).expect("free again");
+    }
+
+    #[test]
+    fn s12_44_take_reads_and_removes_under_the_lock() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let home = home(dir.path());
+        let f = file(&home);
+        f.write(&BTreeMap::from([("x".to_owned(), 1)])).expect("written");
+        assert_eq!(f.take().expect("taken").len(), 1);
+        assert!(!f.path().exists());
+        assert_eq!(f.take().expect("taken again").len(), 0);
+    }
+
+    #[test]
+    fn s12_44_lines_appended_at_once_stay_whole() {
+        let dir = tempfile::tempdir().expect("tempdir");
+        let log: PathBuf = dir.path().join("logs/one.log");
+        std::thread::scope(|s| {
+            for t in 0..8 {
+                let log = &log;
+                s.spawn(move || {
+                    for i in 0..50 {
+                        let line = format!("{t}-{i}-{}", "x".repeat(2000));
+                        fs::append(log, &[line]).expect("appended");
+                    }
+                });
+            }
+        });
+        let text = std::fs::read_to_string(&log).expect("the log");
+        let lines: Vec<&str> = text.lines().collect();
+        assert_eq!(lines.len(), 400);
+        assert!(lines.iter().all(|l| l.ends_with(&"x".repeat(2000)) && l.split('-').count() == 3), "a line was cut");
+    }
+}

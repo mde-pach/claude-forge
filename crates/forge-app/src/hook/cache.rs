@@ -19,7 +19,6 @@ use forge_packs::model::support::{RoleMarker, SourceSpec};
 use serde::{Deserialize, Serialize};
 
 use crate::hook::error::HookError;
-use crate::hook::store::{read_json, write_json};
 use crate::project::{PERSONAL_FILE, PROJECT_FILE};
 
 /// `.forge/` directories that are Forge's outputs, not inputs of the plan.
@@ -150,10 +149,8 @@ pub(crate) struct SessionPlan {
     /// Every pack with norms: whether it is active and its norms that hold now (05.11–05.13).
     pub norms: Vec<PackNorms>,
     /// What the plan read of the repository's files, with what it found (09.20).
-    #[serde(default)]
     pub trace: Trace,
     /// The tool table's answers the plan was built with (09.20).
-    #[serde(default)]
     pub tool_configs: Vec<ToolAnswer>,
 }
 
@@ -398,13 +395,16 @@ pub(crate) fn fingerprint(inputs: &Inputs<'_>, files: &BTreeSet<&String>) -> Str
 /// The cache file of a level.
 #[derive(Debug, Clone)]
 pub(crate) struct PlanCache {
-    file: PathBuf,
+    file: forge_core::state::StateFile<Option<SessionPlan>>,
 }
 
 impl PlanCache {
-    /// The cache in `dir` (`<state>/<repo-id>/plan/`, or the user level's).
-    pub(crate) fn in_dir(dir: &Path, level: &str) -> PlanCache {
-        PlanCache { file: dir.join(format!("{level}.json")) }
+    /// The cache of the repository `repo`'s level, or of the user level (`None`).
+    pub(crate) fn of(
+        home: &forge_core::world::home::Home,
+        repo: Option<&forge_core::world::home::RepoId>,
+    ) -> PlanCache {
+        PlanCache { file: forge_core::state::StateFile::new(home, home.session_plan(repo)) }
     }
 
     /// The cached plan when every answer it was built from is the same (09.18, 09.20): the fingerprint; the files
@@ -416,7 +416,7 @@ impl PlanCache {
         listed: impl FnOnce() -> Option<RepoFiles>,
         tools_same: impl FnOnce(&[ToolAnswer]) -> bool,
     ) -> Option<SessionPlan> {
-        let cached: SessionPlan = read_json(&self.file).ok().flatten()?;
+        let cached = self.file.read()?;
         if cached.key != fingerprint(inputs, &cached.files()) {
             return None;
         }
@@ -431,7 +431,7 @@ impl PlanCache {
     /// Stores `plan` with its fingerprint.
     pub(crate) fn store(&self, inputs: &Inputs<'_>, mut plan: SessionPlan) -> Result<SessionPlan, HookError> {
         plan.key = fingerprint(inputs, &plan.files());
-        write_json(&self.file, &plan)?;
+        self.file.write(&Some(plan.clone()))?;
         Ok(plan)
     }
 }

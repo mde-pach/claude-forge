@@ -196,8 +196,8 @@ fn value(exec: &Exec<'_>, job: &Job<'_>, name: &str, files: &[String]) -> Result
 
 /// The rule's state directory (04.131), created.
 pub(crate) fn state_dir(exec: &Exec<'_>, job: &Job<'_>) -> Result<std::path::PathBuf, Skip> {
-    let dir = exec.rules_state.join(job.rule.id.as_str());
-    std::fs::create_dir_all(&dir).map_err(|e| Skip::CouldNotStart(format!("{}: {e}", dir.display())))?;
+    let dir = exec.world.home.rule_state_dir(exec.repo_id, &job.rule.id);
+    forge_core::fs::private_dir(&dir).map_err(|e| Skip::CouldNotStart(e.to_string()))?;
     Ok(dir)
 }
 

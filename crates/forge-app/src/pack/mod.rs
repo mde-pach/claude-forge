@@ -125,8 +125,6 @@ struct RuleCases<'a> {
     ctx: &'a Context<'a>,
     catalog: &'a Catalog,
     scratch: &'a Path,
-    /// One lock per test project being installed: two cases with the same packages install them once.
-    installs: Mutex<BTreeMap<String, Arc<Mutex<()>>>>,
     /// The type services started so far.
     started: Arc<Started>,
     /// The catalog's tool specs, made once for every case's installs.

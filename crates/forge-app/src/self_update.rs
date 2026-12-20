@@ -83,9 +83,9 @@ pub fn self_update(ctx: &Context<'_>, version: Option<&str>) -> Result<Exit, App
         return Err(AppError::Other(format!("another download of Forge {version} is running; try again")));
     };
     let installed = std::fs::canonicalize(ctx.exe).map_err(|e| AppError::io(ctx.exe, e))?;
-    let temp = installed.with_extension("update");
-    std::fs::copy(&binary, &temp).map_err(|e| AppError::io(&temp, e))?;
-    std::fs::rename(&temp, &installed).map_err(|e| AppError::io(&installed, e))?;
+    let bytes = std::fs::read(&binary).map_err(|e| AppError::io(&binary, e))?;
+    forge_core::fs::write_atomic(&installed, &bytes, forge_core::fs::Mode::Keep)
+        .map_err(|e| AppError::io(&e.path, e.source))?;
     ctx.out.tell(&format!("updated claude-forge {FORGE_VERSION} to {version}"));
     Ok(Exit::Done)
 }

@@ -12,7 +12,6 @@ use forge_core::world::proc::{ExitStatus, Invocation, Proc};
 
 use crate::hook::budgets::Budgets;
 use crate::hook::error::HookError;
-use crate::hook::store::private_dir;
 use crate::hook::turn::{BaseEntry, BaseState, Tracking, TurnBase};
 
 /// Paths a snapshot leaves out besides ignored files (09.35).
@@ -98,7 +97,7 @@ pub(crate) fn write_base(git: &GitRepo, st: &Status, bases: &Path, budgets: &Bud
     let id = st.tree_hash().chars().take(16).collect::<String>();
     let dir = bases.join(&id);
     let files = dir.join("files");
-    private_dir(&files)?;
+    forge_core::fs::private_dir(&files)?;
     let mut uncommitted = BTreeMap::new();
     for (path, blob) in &st.dirty {
         let tracking = if st.untracked.contains(path) { Tracking::Untracked } else { Tracking::Tracked };
@@ -107,11 +106,7 @@ pub(crate) fn write_base(git: &GitRepo, st: &Status, bases: &Path, budgets: &Bud
             Some(_) => {
                 let src = git.root().join(path);
                 if std::fs::metadata(&src).is_ok_and(|m| m.len() <= budgets.copy_bytes) {
-                    let dst = files.join(path);
-                    if let Some(parent) = dst.parent() {
-                        private_dir(parent)?;
-                    }
-                    std::fs::copy(&src, &dst).map_err(|e| HookError::state(&dst, e))?;
+                    forge_core::fs::copy_private(&src, &files.join(path))?;
                     BaseState::Copied
                 } else {
                     BaseState::TooLarge
@@ -201,12 +196,12 @@ impl BashTrees<'_> {
     /// The working tree as a git tree id, within `limit`. `fresh` starts from a copy of the repository's index;
     /// otherwise the call's own index copy is reused (only what changed is hashed again).
     pub(crate) fn tree(&self, key: &str, fresh: bool, limit: Duration) -> Result<String, HookError> {
-        private_dir(&self.dir.join("objects"))?;
+        forge_core::fs::private_dir(&self.dir.join("objects"))?;
         let (objects, index) = self.git_paths()?;
         let mine = self.dir.join(format!("{key}.index"));
         if fresh || !mine.is_file() {
             if index.is_file() {
-                std::fs::copy(&index, &mine).map_err(|e| HookError::state(&mine, e))?;
+                forge_core::fs::copy_private(&index, &mine)?;
             } else {
                 let _ = std::fs::remove_file(&mine);
             }

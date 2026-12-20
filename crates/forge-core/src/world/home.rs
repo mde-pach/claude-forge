@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use sha2::{Digest, Sha256};
 
 use crate::hash::hex;
-use crate::ids::{PathComponent, ReleaseVersion, SessionId, ToolId};
+use crate::ids::{PathComponent, ReleaseVersion, RuleId, SessionId, ToolId};
 use crate::relpath::normalize_lexically;
 use crate::world::env::Env;
 
@@ -27,6 +27,12 @@ impl RepoId {
     /// The id of the repository whose root is `root`, resolving symbolic links first.
     pub fn of_root(root: &Path) -> io::Result<RepoId> {
         Ok(RepoId::of_physical_path(&root.canonicalize()?))
+    }
+
+    /// The id a directory name of the state root is, when it is one (16 lowercase hex digits).
+    pub fn parse(name: &str) -> Option<RepoId> {
+        (name.len() == 16 && name.bytes().all(|b| b.is_ascii_digit() || (b'a'..=b'f').contains(&b)))
+            .then(|| RepoId(name.to_owned()))
     }
 
     /// The id of an already-resolved physical path.
@@ -79,29 +85,21 @@ impl ToolCacheLayer {
         self.root.join("tools").join(tool.as_str()).join(version.as_str())
     }
 
-    /// `tools/<tool>/.<version>.lock`: the lock of one tool release's install.
-    pub fn tool_lock(&self, tool: &ToolId, version: &ReleaseVersion) -> PathBuf {
-        self.root.join("tools").join(tool.as_str()).join(format!(".{version}.lock"))
-    }
-
     /// `bin/forge-<version>`: a Forge release the launcher runs (spec 12).
     pub fn forge_binary(&self, version: &ReleaseVersion) -> PathBuf {
         self.root.join("bin").join(format!("forge-{version}"))
     }
-
-    /// `bin/.forge-<version>.lock`: the lock of one Forge release's download (spec 12).
-    pub fn forge_lock(&self, version: &ReleaseVersion) -> PathBuf {
-        self.root.join("bin").join(format!(".forge-{version}.lock"))
-    }
 }
 
-/// The cache and state roots, resolved once from the environment.
+/// The cache and state roots, resolved once from the environment, and the debug log their unreadable state files are
+/// told to.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Home {
     cache: PathBuf,
     state: PathBuf,
     config: Option<PathBuf>,
     read_only_tools: Option<PathBuf>,
+    debug: Option<PathBuf>,
 }
 
 impl Home {
@@ -110,13 +108,14 @@ impl Home {
     /// are ignored (spec 12). `FORGE_TOOL_CACHE` adds a read-only tool cache layer (spec 12).
     pub fn from_env(env: &Env) -> Result<Home, HomeError> {
         let read_only_tools = env.tool_cache().map(|p| normalize_lexically(&p));
+        let debug = env.debug_log();
         let home = env.home_dir();
         // No config root means Forge's shipped defaults (spec 12): never an error.
         let config =
             env.xdg_config_home().map(|x| x.join("forge")).or_else(|| home.as_ref().map(|h| h.join(".config/forge")));
         if let Some(fh) = env.forge_home() {
             let state = fh.join("state");
-            return Ok(Home::with_roots(fh, state, config, read_only_tools));
+            return Ok(Home::with_roots([fh, state], config, read_only_tools, debug));
         }
         let cache = match env.xdg_cache_home() {
             Some(x) => x.join("forge"),
@@ -126,16 +125,27 @@ impl Home {
             Some(x) => x.join("forge"),
             None => home.as_ref().ok_or(HomeError)?.join(".local/state/forge"),
         };
-        Ok(Home::with_roots(cache, state, config, read_only_tools))
+        Ok(Home::with_roots([cache, state], config, read_only_tools, debug))
     }
 
-    fn with_roots(cache: PathBuf, state: PathBuf, config: Option<PathBuf>, read_only_tools: Option<PathBuf>) -> Home {
+    fn with_roots(
+        [cache, state]: [PathBuf; 2],
+        config: Option<PathBuf>,
+        read_only_tools: Option<PathBuf>,
+        debug: Option<PathBuf>,
+    ) -> Home {
         Home {
             cache: normalize_lexically(&cache),
             state: normalize_lexically(&state),
             config: config.map(|c| normalize_lexically(&c)),
             read_only_tools,
+            debug,
         }
+    }
+
+    /// The debug log (`FORGE_DEBUG`, 11.39), when there is one.
+    pub fn debug_log(&self) -> Option<&Path> {
+        self.debug.as_deref()
     }
 
     /// The config root: files the person edits (spec 12). `None` when there is no home and no `XDG_CONFIG_HOME`.
@@ -230,19 +240,20 @@ impl Home {
         self.state.join(repo.as_str())
     }
 
-    /// `<repo-id>/memory`: what Forge observed of the repository's files, kept between commands (03.64, 03.65).
-    pub fn memory_file(&self, repo: &RepoId) -> PathBuf {
-        self.repo_state_dir(repo).join("memory")
+    /// The repositories with state on this machine: the state root's directories named by a repo id.
+    pub fn repos(&self) -> Vec<RepoId> {
+        let names = std::fs::read_dir(&self.state).into_iter().flatten().flatten();
+        let mut repos: Vec<RepoId> = names
+            .filter(|e| e.file_type().is_ok_and(|t| t.is_dir()))
+            .filter_map(|e| RepoId::parse(&e.file_name().to_string_lossy()))
+            .collect();
+        repos.sort();
+        repos
     }
 
     /// `<repo-id>/` for a repository's level, `user/` for the user level (`None`).
-    pub fn level_state_dir(&self, repo: Option<&RepoId>) -> PathBuf {
-        repo.map_or_else(|| self.user_state_dir(), |r| self.repo_state_dir(r))
-    }
-
-    /// `notes/` of a level's state: notes for the person, read and cleared by `forge status` and `forge apply`.
-    pub fn notes_dir(&self, repo: Option<&RepoId>) -> PathBuf {
-        self.level_state_dir(repo).join("notes")
+    fn level_state_dir(&self, repo: Option<&RepoId>) -> PathBuf {
+        repo.map_or_else(|| self.state.join("user"), |r| self.repo_state_dir(r))
     }
 
     /// `<repo-id>/record.toml`: the machine record.
@@ -250,9 +261,24 @@ impl Home {
         self.repo_state_dir(repo).join("record.toml")
     }
 
-    /// `plan/` of a level's state: the session plan cache.
-    pub fn plan_cache_dir(&self, repo: Option<&RepoId>) -> PathBuf {
-        self.level_state_dir(repo).join("plan")
+    /// `<repo-id>/memory`: what Forge observed of the repository's files, kept between commands (03.64, 03.65).
+    pub fn memory_file(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join("memory")
+    }
+
+    /// `notes/hooks.json` of a level's state: the notes its hooks record (09 Formats, "Notes file").
+    pub fn notes_file(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("notes").join("hooks.json")
+    }
+
+    /// `plan/session.json` of a level's state: the session plan cache (09.20).
+    pub fn session_plan(&self, repo: Option<&RepoId>) -> PathBuf {
+        self.level_state_dir(repo).join("plan").join("session.json")
+    }
+
+    /// `sessions/<session>/` of a level's state: one session's state.
+    pub fn session_dir(&self, repo: Option<&RepoId>, session: &SessionId) -> PathBuf {
+        self.level_state_dir(repo).join("sessions").join(session.as_str())
     }
 
     /// `verdicts.log` of a level's state: the reviewer's verdicts, one line each.
@@ -260,9 +286,24 @@ impl Home {
         self.level_state_dir(repo).join("verdicts.log")
     }
 
-    /// `sessions/<session>/` of a level's state: one session's state.
-    pub fn session_dir(&self, repo: Option<&RepoId>, session: &SessionId) -> PathBuf {
-        self.level_state_dir(repo).join("sessions").join(session.as_str())
+    /// `<repo-id>/runs/<run>/`: one run's scratch directory (08.63).
+    pub fn run_dir(&self, repo: &RepoId, run: &PathComponent) -> PathBuf {
+        self.repo_state_dir(repo).join("runs").join(run.as_str())
+    }
+
+    /// `<repo-id>/rules/<rule id>/`: one rule's state directory (04.131), each segment of the id a directory.
+    pub fn rule_state_dir(&self, repo: &RepoId, rule: &RuleId) -> PathBuf {
+        rule.as_str().split('/').fold(self.repo_state_dir(repo).join("rules"), |d, s| d.join(s))
+    }
+
+    /// `<repo-id>/launch.json`: the launches `forge exec` keeps for the session plan (06.102).
+    pub fn launches(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join("launch.json")
+    }
+
+    /// `<repo-id>/activation.json`: the environments `forge activate` found, with what finding them read.
+    pub fn activation(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join("activation.json")
     }
 
     /// `<repo-id>/capabilities.log`: the capability selector's decisions and the agent's loads.
@@ -275,19 +316,35 @@ impl Home {
         self.repo_state_dir(repo).join(format!("{server}.log"))
     }
 
-    /// `facts/`: what each tool executable is and reports, shared by every repository.
-    pub fn facts_dir(&self) -> PathBuf {
-        self.state.join("facts")
+    /// `<repo-id>/<server>.supervision.json`: one server's supervision record (06.114); its lock serialises the
+    /// server's starters (06.115).
+    pub fn supervision_record(&self, repo: &RepoId, server: &PathComponent) -> PathBuf {
+        self.repo_state_dir(repo).join(format!("{server}.supervision.json"))
     }
 
-    /// `user/`: the user level's state.
-    pub fn user_state_dir(&self) -> PathBuf {
-        self.state.join("user")
+    /// `<repo-id>/tools/failures.json`: the repository's failure memory of pin installs (06.94).
+    pub fn tool_failures(&self, repo: &RepoId) -> PathBuf {
+        self.repo_state_dir(repo).join("tools").join("failures.json")
     }
 
-    /// `user/selector/`: the capability selector's consent and key (directory 0700, files 0600).
-    pub fn selector_dir(&self) -> PathBuf {
-        self.user_state_dir().join("selector")
+    /// `facts/tool-versions.json`: what each tool executable reports (06.12), shared by every repository.
+    pub fn tool_versions(&self) -> PathBuf {
+        self.state.join("facts").join("tool-versions.json")
+    }
+
+    /// `facts/git-exe`: the git executable found last, shared by every repository.
+    pub fn git_exe(&self) -> PathBuf {
+        self.state.join("facts").join("git-exe")
+    }
+
+    /// `user/selector/consent`: the disclosure the person consented to the capability selector with (05.37).
+    pub fn selector_consent(&self) -> PathBuf {
+        self.state.join("user").join("selector").join("consent")
+    }
+
+    /// `user/selector/key`: the capability selector's key (05.39).
+    pub fn selector_key(&self) -> PathBuf {
+        self.state.join("user").join("selector").join("key")
     }
 
     /// `<config>/selector.yaml`: the capability selector's configuration, when there is a config root.

@@ -126,7 +126,7 @@ pub(crate) fn resolve_at(world: &World, cwd: Option<PathBuf>, session: &SessionI
         _ => Applied::No,
     };
     let repo = project.as_ref().map(|p| &p.repo);
-    let store = SessionStore::at(world.home.session_dir(repo, session));
+    let store = SessionStore::at(&world.home, world.home.session_dir(repo, session));
     let notes = NoteStore::of(&world.home, repo);
     Scope { level, project, duties: Duties::of(user), store, notes, cwd }
 }

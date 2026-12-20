@@ -1,6 +1,7 @@
-//! 12 "The cache, state and config roots": 12.41–12.43, 12.45–12.49.
+//! 12 "The cache, state and config roots": 12.41–12.49.
 
 use std::fs;
+use std::os::unix::fs::PermissionsExt;
 use std::path::Path;
 
 use forge_tests::Project;
@@ -76,6 +77,36 @@ fn s12_43_relative_values_are_ignored_and_no_root_fails() {
     }
     let hook = hook.run();
     hook.success().stdout_empty().stderr_empty();
+}
+
+#[test]
+fn s12_44_what_forge_writes_under_the_state_root_is_private() {
+    let p = project();
+    p.apply();
+    let s = p.session();
+    s.session_start("startup");
+    s.prompt("write");
+    s.write_through("a.txt", "TODO\n");
+    p.with_broken_index(|| s.stop());
+    let mut seen = Vec::new();
+    let mut dirs = vec![p.state_root()];
+    while let Some(dir) = dirs.pop() {
+        for entry in fs::read_dir(&dir).expect("a state directory").flatten() {
+            let meta = entry.metadata().expect("metadata");
+            let mode = meta.permissions().mode() & 0o777;
+            let path = entry.path();
+            if meta.is_dir() {
+                assert_eq!(mode, 0o700, "{} has mode {mode:o}", path.display());
+                dirs.push(path);
+            } else {
+                assert!(mode == 0o600 || mode == 0o700, "{} has mode {mode:o}", path.display());
+                seen.push(path);
+            }
+        }
+    }
+    for name in ["record.toml", "hooks.json", ".hooks.json.lock", "turn.json"] {
+        assert!(seen.iter().any(|f| f.ends_with(name)), "no {name} under the state root: {seen:#?}");
+    }
 }
 
 #[test]

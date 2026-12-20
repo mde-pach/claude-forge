@@ -29,16 +29,7 @@ pub fn address(path: &Path, tmpdir: &Path) -> PathBuf {
 
 /// Makes `at` a link to the socket `to` (06.124), replacing what is there; nothing when it already is one.
 pub fn link(at: &Path, to: &Path) -> std::io::Result<()> {
-    if std::fs::read_link(at).is_ok_and(|t| t == to) {
-        return Ok(());
-    }
-    if let Some(dir) = at.parent() {
-        std::fs::create_dir_all(dir)?;
-    }
-    let tmp = at.with_extension(format!("link-{}", std::process::id()));
-    let _ = std::fs::remove_file(&tmp);
-    std::os::unix::fs::symlink(to, &tmp)?;
-    std::fs::rename(&tmp, at)
+    forge_core::fs::symlink_atomic(at, to).map_err(|e| e.source)
 }
 
 /// The identity of the socket file (device, inode); `None` when it is gone.
@@ -61,7 +52,7 @@ impl Bound {
         }
         let bind_error = |why: String| ServiceError::Bind { path: path.to_path_buf(), why };
         if let Some(dir) = path.parent() {
-            std::fs::create_dir_all(dir).map_err(|e| bind_error(e.to_string()))?;
+            forge_core::fs::private_dir(dir).map_err(|e| bind_error(e.to_string()))?;
         }
         match std::fs::remove_file(path) {
             Ok(()) => {}

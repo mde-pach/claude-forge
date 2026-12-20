@@ -73,7 +73,7 @@ pub fn extract(asset: &Path, kind: ArchiveKind, names: &[&str], dest: &Path) -> 
         if !found.contains(n) {
             return Err(ArchiveError::Missing((*n).to_owned()));
         }
-        fs::set_permissions(dest.join(n), fs::Permissions::from_mode(0o755))?;
+        fs::set_permissions(dest.join(n), fs::Permissions::from_mode(0o700))?;
     }
     Ok(())
 }

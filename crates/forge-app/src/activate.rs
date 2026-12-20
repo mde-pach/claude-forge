@@ -13,7 +13,6 @@ use forge_packs::Catalog;
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
-use crate::hook::store::{read_json, write_json};
 use crate::project::{Loaded, Target};
 use crate::wiring::FactsUnits;
 
@@ -106,15 +105,16 @@ pub fn activate(ctx: &Context<'_>) -> u8 {
     let world = ctx.world;
     let Some(root) = crate::project::repository(world).ok() else { return 0 };
     let Ok(repo) = RepoId::of_root(&root) else { return 0 };
-    let file = world.home.repo_state_dir(&repo).join("activation.json");
+    let file = forge_core::state::StateFile::<Option<Kept>>::new(&world.home, world.home.activation(&repo));
     let plan = crate::exec::plan_key(world, &repo);
-    let kept: Option<Kept> = read_json(&file).ok();
+    let kept = file.read();
     let before = kept.as_ref().map(|k| k.active.clone()).unwrap_or_default();
     let now = match kept.filter(|k| k.plan == plan && k.identities == k.now(world)) {
         Some(k) => k.active,
         None => {
             let found = look(ctx, &root, plan);
-            let _ = write_json(&file, &found);
+            // An activation that cannot be kept is looked for again next time.
+            let _ = file.write(&Some(found.clone()));
             found.active
         }
     };

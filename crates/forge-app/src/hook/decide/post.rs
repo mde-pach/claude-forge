@@ -35,15 +35,10 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
         return (Vec::new(), effects);
     };
     let before = match ctx.ports.bash(id) {
-        Ok(Some(BashSnap::Before { tree })) => tree,
-        Ok(Some(BashSnap::Changed { files })) => return (files, effects),
-        Ok(Some(BashSnap::Skipped) | None) => {
+        Some(BashSnap::Before { tree }) => tree,
+        Some(BashSnap::Changed { files }) => return (files, effects),
+        Some(BashSnap::Skipped) | None => {
             effects.push(Effect::DropBash(id.clone()));
-            return (Vec::new(), effects);
-        }
-        Err(e) => {
-            effects.push(Effect::DropBash(id.clone()));
-            effects.push(failed(&e, "The call's snapshot could not be read"));
             return (Vec::new(), effects);
         }
     };
@@ -274,8 +269,7 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, calls: &[Call]) -> Decision {
     let snapshots: Vec<&ToolUseId> = calls.iter().filter_map(|c| snapshot_id(ctx, c)).collect();
     let planned = ctx.ports.plan().is_ok_and(|p| !p.type_units.is_empty());
     if !planned || !types_run(ctx) {
-        let collected =
-            snapshots.into_iter().filter(|id| matches!(ctx.ports.bash(id), Ok(Some(BashSnap::Changed { .. }))));
+        let collected = snapshots.into_iter().filter(|id| matches!(ctx.ports.bash(id), Some(BashSnap::Changed { .. })));
         return Decision::none().with(collected.map(|id| Effect::DropBash(id.clone())));
     }
     let mut effects = Vec::new();
@@ -285,10 +279,7 @@ pub(super) fn post_tool_types(ctx: &Ctx<'_>, calls: &[Call]) -> Decision {
             (Tool::Edit { path: Some(p), .. }, _) => files.extend(repo_path(ctx, &project.root, p)),
             (_, Some(id)) => {
                 effects.push(Effect::DropBash(id.clone()));
-                match ctx.ports.collected(id) {
-                    Ok(found) => files.extend(found.unwrap_or_default()),
-                    Err(e) => effects.push(failed(&e, "The files the call changed could not be read")),
-                }
+                files.extend(ctx.ports.collected(id).unwrap_or_default());
             }
             _ => {}
         }

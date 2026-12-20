@@ -5,8 +5,10 @@ use std::collections::{BTreeMap, BTreeSet};
 use std::path::Path;
 use std::time::Duration;
 
+use forge_core::fs::{Lock, Mode, private_dir, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{PathComponent, ToolId};
+use forge_core::release;
 use forge_packs::ids::EcosystemId;
 use forge_packs::model::ecosystem::Ecosystem;
 use forge_sdk::ecosystem::{TestPackage, WriteDepsInput, WrittenFile};
@@ -128,12 +130,12 @@ impl RuleCases<'_> {
         let name = PathComponent::parse(&hash.as_str()[..TEST_PROJECT_HASH_LEN]).map_err(|e| e.to_string())?;
         let project = self.ctx.world.home.test_project_dir(&name);
         let marker = project.join(INSTALLED_MARKER);
-        let lock = self.installs.lock().map(|mut m| m.entry(name.to_string()).or_default().clone()).ok();
-        let _held = lock.as_ref().map(|l| l.lock());
+        // Another case, or another `forge pack test`, installing the same packages is waited for.
+        let _lock = Lock::of(&project, release::INSTALL_WAIT).map_err(|e| e.to_string())?;
         if !marker.is_file() {
             let io = |e: std::io::Error| format!("{}: {e}", project.display());
             let _ = std::fs::remove_dir_all(&project);
-            std::fs::create_dir_all(&project).map_err(io)?;
+            private_dir(&project).map_err(|e| e.to_string())?;
             for m in manifests {
                 write_files(&project, &BTreeMap::from([(m.path.clone(), m.text.clone())])).map_err(io)?;
             }
@@ -156,7 +158,7 @@ impl RuleCases<'_> {
                     out.both().trim()
                 ));
             }
-            std::fs::write(&marker, key).map_err(io)?;
+            write_atomic(&marker, key.as_bytes(), Mode::Private).map_err(|e| e.to_string())?;
         }
         Ok(Installed { dir: env_dir.to_owned(), at: project.join(env_dir) })
     }
