@@ -37,7 +37,8 @@ Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of
 
 ## Crates
 
-Layers point down only: a crate depends only on crates of lower layers.
+Layers point down only: a crate depends only on crates of lower layers. `deny.toml` holds the allowed edges (each crate's
+allowed dependents) and `cargo deny check bans` enforces them in CI.
 
 | Layer | Crate | Owns | Boundary |
 |---|---|---|---|
@@ -74,8 +75,8 @@ Layers point down only: a crate depends only on crates of lower layers.
 
 ## Design rules
 
-Every crate follows them, and every review checks them. The ones a lint or a script can check are enforced: clippy
-(`[workspace.lints]` in `Cargo.toml`, `clippy.toml`) and `scripts/ci/architecture.py` in CI.
+Every crate follows them, and every review checks them. The ones a tool can check are enforced in CI: the crate graph by
+cargo-deny (`deny.toml`), and clippy (`[workspace.lints]` in `Cargo.toml`, `clippy.toml`).
 
 1. Parse, don't validate: wire → domain once, at load; downstream never sees a wire type.
 2. One decision, one function, one value; its output carries the reason; nobody re-derives it or branches on reason text.
