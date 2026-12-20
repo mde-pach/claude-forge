@@ -128,7 +128,7 @@ The core concepts. Every other term is in the [Glossary](#glossary).
                           code refs)   EvalTime)                    decisions) rule)         one order)
                                                                         │
  World (ports, built once in forge-cli): Proc · Git · Http · Fs · Env (read once, with the current executable) · Clock · Home
- Tools: Tool ───► ToolResolver ─► ToolTable (ResolvedTool with provenance | Unavailable)
+ Tools: Tool ───► ToolTable, one per Project (ResolvedTool with provenance | Unavailable, once per tool and unit)
  Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, plan) ─► (Response, Vec<Effect>) ─► JSON at the edge
  Apply: Desired (from Plan + Decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record (lock)
         remove = diff(Desired::empty);  drift = Actual vs Record
@@ -276,6 +276,8 @@ chapter that restates a term uses this definition.
 - **Disclosure**: the text that says what the capability selector is sent; consent is given to one disclosure (05).
 - **Disposition**: what a candidate becomes in a run: blocks, advice, accepted, out of scope, not the change's,
   already said, beyond the cap (08).
+- **Downloads**: whether an invocation may download: `allowed` or `forbidden`, fixed once per invocation by the trigger
+  it runs under (06, 08).
 - **Drift**: a difference between the actual state and the record for a recorded artifact or a claimed path (10).
 - **Duty**: a concern exactly one level answers in a session: the internals refusal, the command-line refusal, ask
   review, the reviewer lifecycle (09).
@@ -357,8 +359,6 @@ chapter that restates a term uses this definition.
 - **Marked block**: Forge's block in a hook manager's file, between its begin and end markers (10).
 - **Mode**: how a pattern enforcement counts: `forbid`, or a ratchet mode `no-increase` / `no-decrease` (04).
 - **MSRV**: the minimum supported Rust version Forge builds with, workspace-wide: 1.89 (12).
-- **Network policy**: whether an invocation may download: `allowed` or `cache-only` with a reason, fixed once per
-  invocation (06).
 - **Norm**: text every session reads while its pack is active: what is true here, never what is checked (05).
 - **Norm holds**: said of a norm whose pack is active in a unit and whose `when` holds there (05).
 - **Norm update**: text a session gives once when the norms it was given no longer match the plan (05).

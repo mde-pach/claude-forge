@@ -89,8 +89,7 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
     let label = mcp.label.clone();
     let resolved = resolution
         .table
-        .resolve(resolution.resolver, resolution.unit, &tool.id)
-        .clone()
+        .resolve(resolution.unit, &tool.id)
         .map_err(|u| ServiceError::Unavailable(format!("{label} could not be started: {u}")))?;
     let root_text = root.to_string_lossy().into_owned();
     let values = [(ROOT.to_owned(), root_text)];
@@ -114,7 +113,7 @@ pub fn prepare(input: McpInput<'_, '_>) -> Result<McpConfig, ServiceError> {
             }
             let failed = provided.iter().find_map(|t| {
                 let t = forge_core::ids::ToolId::parse(t).ok()?;
-                resolution.table.resolve(resolution.resolver, resolution.unit, &t).clone().err().map(|u| u.to_string())
+                resolution.table.resolve(resolution.unit, &t).err().map(|u| u.to_string())
             });
             match failed {
                 None => servers.push((

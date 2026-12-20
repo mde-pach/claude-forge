@@ -17,7 +17,7 @@ use forge_project::packs::Origin;
 use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::condition::Atom;
 use forge_project::packs::model::items::Level;
-use forge_tools::{ToolSpecs, ToolTable};
+use forge_tools::{Resolutions, ToolSpecs};
 
 use super::unified::unified;
 use super::{
@@ -36,7 +36,7 @@ pub(crate) struct Sources<'a, 'f, 'c> {
     /// The decisions the plan was built with.
     pub(crate) decisions: &'a Decisions<'c>,
     pub(crate) prepared: &'a Prepared,
-    pub(crate) table: &'a ToolTable,
+    pub(crate) table: &'a Resolutions,
     pub(crate) specs: &'a ToolSpecs,
     pub(crate) setups: &'a [SetupProposal],
     pub(crate) notes: Vec<Note>,

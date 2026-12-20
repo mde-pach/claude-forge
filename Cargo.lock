@@ -957,10 +957,12 @@ dependencies = [
 name = "forge-project"
 version = "0.7.0-dev"
 dependencies = [
+ "forge-check",
  "forge-core",
  "forge-model",
  "forge-packs",
  "forge-sdk",
+ "forge-services",
  "forge-tools",
  "serde",
  "thiserror 2.0.21",

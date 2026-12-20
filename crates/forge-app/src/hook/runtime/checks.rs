@@ -6,7 +6,6 @@ use std::path::Path;
 use forge_check::{AdviceLedger, Area, Edited, Request, RuleRun, RunResult, RunStatus, Skip};
 use forge_core::ids::RuleId;
 use forge_core::output::{NoteKind, Severity};
-use forge_tools::provision::{NetPolicy, Offline};
 
 use super::Live;
 use crate::check::{Level, ready};
@@ -41,17 +40,14 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
         return Err(HookError::NoPlan);
     };
     let config = live.stages.project().config()?;
+    // 06.96: the tool table downloads as the hook's trigger allows (an after-edit run takes tools from the cache).
     let level = Level {
         plan: live.stages.plan()?,
         decisions: live.stages.decisions()?,
         settings: &config.settings,
+        tools: live.stages.tools()?,
         repo: &project.repo,
         root: project.root.as_path(),
-    };
-    // 06.96: an after-edit run is on the hot path, it only takes tools from the cache.
-    let net = match ask.asked {
-        Asked::AfterEdit(_) | Asked::Outside(_) => NetPolicy::CacheOnly(Offline::HotPath),
-        Asked::TurnEnd => NetPolicy::Allowed,
     };
     let turn = ask.turn.base.map(|b| b.turn_start(ask.bases));
     let request = match ask.asked {
@@ -76,7 +72,7 @@ pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookE
         },
         Asked::TurnEnd => Request::TurnEnd { turn },
     };
-    let result = ready(&live.ctx, &level, net, |c| c.run_in(&request, None, ask.turn.approved, ask.turn.advice))?;
+    let result = ready(&live.ctx, &level, |c| c.run_in(&request, None, ask.turn.approved, ask.turn.advice))?;
     Ok(summary(&result))
 }
 

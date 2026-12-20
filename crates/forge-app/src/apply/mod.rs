@@ -10,8 +10,6 @@ use std::path::Path;
 use forge_apply::ChangeSet;
 use forge_core::PROGRAM;
 use forge_core::output::{Note, NoteKind};
-use forge_core::world::env::Switch;
-use forge_tools::provision::NetPolicy;
 
 use self::ask::{claude_code_refusal, review_new_rules, selector_consent, upgrade_refusal};
 use self::round::round;
@@ -71,9 +69,9 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     let mut exit = Exit::Done;
     let mut totals = Totals::default();
     for _ in 0..ROUNDS {
-        let (round, root) = opened(ctx, flags.target, |o| {
+        let (round, root) = opened(ctx, (flags.target, crate::project::WAITED), |o| {
             o.stages.project().refuse_unknown_ids()?;
-            let round = analyse(ctx, o, NetPolicy::Allowed, |a| {
+            let round = analyse(ctx, o, |a| {
                 let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
                 if !rules_asked && flags.target != Target::User && !flags.dry_run {
                     rules_asked = true;
@@ -218,7 +216,7 @@ fn say_drift(ctx: &Context<'_>, cs: &ChangeSet) {
 
 /// 06.98, 06.99: installs the pins of every tool an active rule calls and of the tools its MCP servers run on.
 fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn Tour + '_)>) {
-    if ctx.world.env.downloads() == Switch::Off {
+    if a.tools.downloads() == forge_check::Downloads::Forbidden {
         ctx.out.note(&Note::new(
             NoteKind::Machine,
             "Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)",
@@ -227,7 +225,7 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
     }
     let rules = a.plan.rules().filter(|r| r.is_active()).flat_map(|r| r.rule.enforce.iter().flat_map(|e| e.tools()));
     let tools: Vec<_> = rules.chain(&a.server_pins).collect();
-    let provisioner = a.resolver.provisioner();
+    let provisioner = a.tools.provisioner();
     // 10.84: the tour shows each pinned tool as it is looked for and installed.
     let pinned = provisioner.pinned(tools.iter().copied());
     let mut tour = tour.filter(|_| !pinned.is_empty());

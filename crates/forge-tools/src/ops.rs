@@ -18,7 +18,7 @@ use forge_packs::model::support::Usage;
 
 use crate::output::ToolOutput;
 use crate::read::ArgsFrom;
-use crate::resolve::{ResolvedTool, ToolResolver, ToolTable, Unavailable};
+use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
 use crate::runner::{RunFailure, ToolRunner};
 use forge_packs::model::support::{Operation, Tool};
 
@@ -119,8 +119,12 @@ impl fmt::Display for Refusal {
     }
 }
 
+/// How long a run of a tool outside a rule run may take when its caller gives no time (06.165): pack code's call,
+/// an audit, a setup's operation, a formatter.
+pub const OUTSIDE_RUN_TIMEOUT: Duration = Duration::from_secs(300);
+
 /// What one invocation of an operation gets, beyond the call's arguments.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct OpInputs {
     /// `{file}` (one) or `{files}` (many), repository-relative or absolute, as the reader decided.
     pub files: Vec<String>,
@@ -133,8 +137,9 @@ pub struct OpInputs {
     pub stdin: Option<Vec<u8>>,
     /// The working directory; Forge's own when `None`.
     pub cwd: Option<PathBuf>,
-    /// The timeout, from the run's policy.
-    pub timeout: Option<Duration>,
+    /// The timeout: the rule run's (chapter 08), else [`OUTSIDE_RUN_TIMEOUT`] (06.165). A served operation is asked
+    /// within it too.
+    pub timeout: Duration,
     /// The unit it runs for (repository-relative): a running server answering the operation is asked in it
     /// (06.155).
     pub unit: Option<String>,
@@ -143,6 +148,22 @@ pub struct OpInputs {
     pub overlay: Option<Vec<forge_sdk::types::Overlaid>>,
     /// The reader's copies (`copies.neutralise`): the files given, read with texts replaced.
     pub copies: Option<Copies>,
+}
+
+impl Default for OpInputs {
+    fn default() -> OpInputs {
+        OpInputs {
+            files: Vec::new(),
+            base: None,
+            reader: BTreeMap::new(),
+            stdin: None,
+            cwd: None,
+            timeout: OUTSIDE_RUN_TIMEOUT,
+            unit: None,
+            overlay: None,
+            copies: None,
+        }
+    }
 }
 
 /// The files of a run read with some texts replaced (a reader's `copies.neutralise`): a server answering the
@@ -215,6 +236,25 @@ pub enum OpOutcome {
     Failed(RunFailure),
     /// It was given other texts for files and no server answered it: the command line cannot read them (06.156).
     Unserved(String),
+}
+
+impl OpOutcome {
+    /// What a run outside a rule run reads (a setup's operation, an audit, a formatter, a provided value, pack code):
+    /// the tool's output, or the note it gives instead (06.47, 06.49, 06.50, 06.156). A rule run reads the outcome
+    /// itself: chapter 08 decides there.
+    pub fn output(self) -> Result<ToolOutput, Note> {
+        match self {
+            OpOutcome::Ran(out) => Ok(out),
+            OpOutcome::Usage(u) => Err(u.note()),
+            OpOutcome::Failed(f) => Err(f.note()),
+            OpOutcome::Unserved(why) => Err(unserved_note(&why)),
+        }
+    }
+}
+
+/// The note of a run at a base its server did not answer (06.156): the command line cannot read other texts.
+pub fn unserved_note(why: &str) -> Note {
+    Note::new(NoteKind::ForgeFailure, format!("not checked at the base: {why}"))
 }
 
 /// An operation call bound to the resolved tool and the template of its range: ready to run.
@@ -360,10 +400,7 @@ impl BoundOp {
         if let (true, Some(bytes)) = (self.decl.stdin, &inputs.stdin) {
             inv = inv.stdin(bytes.clone());
         }
-        if let Some(t) = inputs.timeout {
-            inv = inv.timeout(t);
-        }
-        inv
+        inv.timeout(inputs.timeout)
     }
 
     /// Runs the call: the one way any caller runs a tool operation (06.43, 06.155). A running server that answers
@@ -423,14 +460,9 @@ impl BoundOp {
 
 /// Binds `call` in `unit`: the resolution (made once, in `table`), the range covering its version and the
 /// range's template (06.34–06.36, 06.41).
-pub fn bind(
-    table: &mut ToolTable,
-    resolver: &ToolResolver<'_>,
-    unit: &dyn UnitView,
-    call: &OpCall,
-) -> Result<BoundOp, Refusal> {
-    let resolved = table.resolve(resolver, unit, &call.tool).clone().map_err(Refusal::Unavailable)?;
-    bind_resolved(resolver.specs(), resolved, call)
+pub fn bind(table: &ToolTable<'_>, unit: &dyn UnitView, call: &OpCall) -> Result<BoundOp, Refusal> {
+    let resolved = table.resolve(unit, &call.tool).map_err(Refusal::Unavailable)?;
+    bind_resolved(table.specs(), resolved, call)
 }
 
 /// Binds `call` to a tool already resolved: the range covering its version and the range's template (06.34–06.36,

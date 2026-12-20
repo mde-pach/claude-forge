@@ -290,6 +290,17 @@ fn s06_96_d_the_stop_hook_may_download() {
 }
 
 #[test]
+fn s06_96_e_forge_exec_never_downloads() {
+    // 08.69: the launcher's `forge exec`, run on the agent's every call, is on the hot path like every command not
+    // named; a pin missing from the cache is not installed inside the agent's command
+    let p = actionlint_project();
+
+    p.cold(["exec", "actionlint", "actionlint", "--version"]).run();
+
+    assert!(!p.cache_root().join("tools/actionlint").exists());
+}
+
+#[test]
 fn s06_97_an_after_edit_hook_never_downloads() {
     let p = actionlint_project();
     p.commit("init");

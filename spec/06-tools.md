@@ -138,8 +138,9 @@ package (`pypi`, `npm`) that Forge's **installer** for that ecosystem installs.
 **Install state.** The state of one pin in the tool cache: `absent`, `incomplete`, `installed`, or `failed` (with
 its typed error).
 
-**Network policy.** Whether this invocation of Forge may download anything. It is either `allowed` or
-`cache-only` with a reason (`disabled`, `hot-path`). It is fixed once per invocation and passed to every consumer.
+**Downloads.** Whether this invocation of Forge may download anything: `allowed` or `forbidden`. It is fixed once per
+invocation, by the trigger it runs under (06.96), and held by the invocation's tool table (06.11), which every consumer
+asks.
 
 **Path directory.** `<cache>/path/<tool>/`. It holds only the executables that a pin's `provision.path` names.
 
@@ -233,8 +234,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   provenance `machine`, or `pin` when it is in Forge's path directory.
 - **06.23** The search path is Forge's path directories (06.100), followed by the `PATH` that Forge read once at
   startup without Forge's launcher directories (06.102). Forge never changes its own process environment.
-- **06.24** A `pinned` entry yields the installed pin (provenance `pin`). If the pin is absent and the network policy is
-  `allowed`, it installs the pin first (06.86). If the pin is absent and the policy is `cache-only`, it yields an
+- **06.24** A `pinned` entry yields the installed pin (provenance `pin`). If the pin is absent and downloads are
+  `allowed`, it installs the pin first (06.86). If the pin is absent and downloads are `forbidden`, it yields an
   executable on the search path that reports exactly the pinned version (provenance `pin-on-path`). Otherwise it
   yields nothing.
 - **06.25** A pinned tool whose search path has a copy that reports a different version resolves to `pin-missing`; its
@@ -385,6 +386,10 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   server's start) is the `forge-failure` note `<tool> did not finish within <n> s and was stopped`. In a rule run,
   chapter 08 decides alone: an enforcement stopped by its own `timeout` is the finding of 08.31, one stopped because
   the run's budget ran out first is the skip of 08.29; neither is a note of this behaviour.
+- **06.165** Outside a rule run (whose times are chapter 08's), a tool process is stopped after: 30 s for a version
+  query (06.12), 20 s for a manager asked where a unit's environment is (03), 60 s for a `provided` value (06.151), 15 minutes for an
+  installer (06.89) or a pack test case's install (04.83), and 300 s for every other run (an audit, a setup's
+  operation, a formatter, pack code's call, a served operation's answer).
 - **06.51** An operation named in a shell enforcement's command as `{op:<tool>/<op>}` (04.73) is expanded to its
   resolved command line, shell-quoted, with no argument; the shell runs it as its own child, so the tool's stdout,
   stderr and exit status reach the shell command unchanged. The operation's reader is never applied there: the shell
@@ -553,34 +558,29 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.90** A package that repackages an upstream binary (`package.sha256`) must contain that binary with the pinned
   sha256 for the platform. Otherwise the install is removed and its state is `failed`.
 - **06.91** A package install counts as installed only once its marker is written, and the marker is written last. A
-  directory without the marker is `incomplete`. It is removed and installed again under `allowed`.
+  directory without the marker is `incomplete`. It is removed and installed again when downloads are `allowed`.
 - **06.92** An install that leaves no executable gives the `config` note
   `<installer> installed <package> <version> but it has no <binary> executable`.
 - **06.93** Download errors map to note kinds as follows: network and registry failures are `machine`, a sha256 mismatch
   or a missing executable is `config`, a cache that cannot be written is `forge-failure`, and no asset for the platform
   is `missing-tool`. Every one of them is a note and never fails a check.
 - **06.94** A failed install is remembered with its error in the repository's failure memory,
-  `<state>/<repo-id>/tools/failures.json` (chapter 12), keyed by tool and version. Under `cache-only`, the remembered
-  error is reported without retrying. The next invocation under `allowed` tries the install again; a success forgets
-  the failure.
+  `<state>/<repo-id>/tools/failures.json` (chapter 12), keyed by tool and version. When downloads are `forbidden`, the
+  remembered error is reported without retrying. The next invocation whose downloads are `allowed` tries the install
+  again; a success forgets the failure.
 - **06.95** Downloads use only `https://`. A redirect can never downgrade to plain HTTP. Certificates use the platform's
   verifier, and `HTTPS_PROXY`, `ALL_PROXY` and `NO_PROXY` are honoured. A download times out after 15 s to connect,
   60 s without data, or 15 minutes in total. A download is at most 512 MiB. A release mirror in Forge's config takes
   every release download (12.54).
-- **06.96** The network policy is decided once per invocation:
+- **06.96** An invocation's downloads are the `tool downloads` cell of the run policy of the trigger it runs under
+  (08.6, 08.69): `allowed` for `forge check`, `forge apply`, `forge pack test`, `forge serve` and the Stop hook;
+  `forbidden` for every other command and hook, the agent's hot path. The server start the SessionStart hook detaches
+  is a `forge serve`, so it may download. With `FORGE_NO_DOWNLOAD` set to a non-empty value, downloads are `forbidden`
+  whatever the trigger.
 
-  | Invocation | Policy |
-  |---|---|
-  | `FORGE_NO_DOWNLOAD` set to a non-empty value | `cache-only (disabled)`, whatever the command |
-  | `forge apply`, `forge check`, `forge pack test` | `allowed` |
-  | Stop hook | `allowed` |
-  | SessionStart hook process | `cache-only (hot-path)`; the server start it detaches is `allowed` |
-  | `forge serve` | `allowed` |
-  | every other hook or command | `cache-only (hot-path)` |
-
-- **06.97** Under `cache-only`, no consumer downloads, installs or starts an installer: not resolution, not servers, not
+- **06.97** When downloads are `forbidden`, no consumer downloads, installs or starts an installer: not resolution, not servers, not
   setups, and not pack extensions.
-- **06.98** `forge apply` under `cache-only (disabled)` notes
+- **06.98** `forge apply` with `FORGE_NO_DOWNLOAD` set notes
   `Forge's tools were not installed: downloads are turned off (FORGE_NO_DOWNLOAD)`.
 - **06.99** `forge apply` installs the pins of every tool that an active rule calls, of every tool an MCP server it
   sets up (10.32) runs on (the server's tool and the tools Forge provides its languages through), of every
@@ -694,7 +694,7 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
   `serve.mcp`, named `mcp-<server>`.
   `forge status` itself never starts a server, with or without `FORGE_SERVERS`.
 - **06.120** A server's executables are resolved through the tool table (06.11) and its launch candidates (06.123), under
-  the invocation's network policy. A server that cannot be resolved stays `failed` with the unavailable reason's note.
+  the invocation's downloads (06.96). A server that cannot be resolved stays `failed` with the unavailable reason's note.
 - **06.121** A server's fingerprint covers Forge's version, the tool file that declares the server (so its server
   section), the resolved executables and versions, and the configuration that the pack extension computed (chapter 02).
   The type service's covers Forge's version and the repository; each unit it serves has the fingerprint of what its
@@ -822,7 +822,8 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 
 - **06.138** `forge serve mcp <server>` starts the MCP server that a bundled tool's `serve.mcp` declares, with its
   pinned executable, its `start.args`, and its home directory `<cache>/servers/<tool>/home/` named by
-  `home.variable`. It installs the pin first under `allowed`.
+  `home.variable`. It installs the pin first: `forge serve` runs under `full-report`, whose downloads are `allowed`
+  (06.96).
 - **06.139** Before it starts the server, `forge serve mcp` writes the server's settings file in its home (`home.settings`). It
   keeps the rest of the file as the server wrote it. For each language whose `provider` is Forge's, it sets the
   entry's command to `forge serve lsp <language>`.

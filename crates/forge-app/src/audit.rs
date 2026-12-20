@@ -4,7 +4,6 @@
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use forge_core::ids::{RuleId, ToolId};
@@ -14,7 +13,7 @@ use forge_project::packs::model::items::{Rule, RuleCase, ToolCheck};
 use forge_tools::audit::{Audit, AuditStatus, Example, Expect, Expected, TestRun, codes_in_text, judge, not_on};
 use forge_tools::ops::{BoundOp, OpCall, OpInputs, OpOutcome, bind, code_on_release};
 use forge_tools::read::{Hit, Locating, ReadContext, read_items};
-use forge_tools::{ToolResolver, ToolTable, UnitView};
+use forge_tools::{ToolTable, UnitView};
 use rayon::iter::{IntoParallelRefIterator as _, ParallelIterator as _};
 
 use crate::analysis::Analysis;
@@ -31,14 +30,8 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
         return out;
     }
     let facts = a.plan.facts();
-    let auditor = Auditor {
-        facts,
-        root: a.opened.base(),
-        resolver: a.resolver,
-        units: a.runner.units,
-        table: Mutex::new(ToolTable::new()),
-        names: AtomicUsize::new(0),
-    };
+    let auditor =
+        Auditor { facts, root: a.opened.base(), tools: a.tools, units: a.runner.units, names: AtomicUsize::new(0) };
     let mut audited = Vec::new();
     for r in a.plan.rules().filter(|r| r.is_active()) {
         for (i, e) in r.rule.enforce.iter().enumerate() {
@@ -65,9 +58,8 @@ pub(crate) fn run(a: &Analysis<'_, '_, '_>) -> Audits {
 struct Auditor<'a, 'c> {
     facts: &'a ProjectFacts<'c>,
     root: &'a Path,
-    resolver: &'a ToolResolver<'a>,
+    tools: &'a ToolTable<'a>,
     units: &'a FactsUnits,
-    table: Mutex<ToolTable>,
     /// The next free number of the files audits write (audits run at once, in the same directories).
     names: AtomicUsize,
 }
@@ -82,7 +74,7 @@ struct Subject<'a> {
 impl Auditor<'_, '_> {
     /// The rule's audit of `t`; `None` when the tool applies in none of its units (06.105: not audited).
     fn rule(&self, rule: &Rule, t: &ToolCheck, units: &[UnitId]) -> Option<AuditStatus> {
-        let Some(spec) = self.resolver.specs().get(&t.tool).cloned() else {
+        let Some(spec) = self.tools.specs().get(&t.tool).cloned() else {
             return Some(AuditStatus::Unavailable(format!("{} cannot be audited", t.tool)));
         };
         let Some(audit) = spec.audit.as_ref() else {
@@ -108,9 +100,7 @@ impl Auditor<'_, '_> {
         op: OpName,
         args: Vec<String>,
     ) -> Result<BoundOp, AuditStatus> {
-        let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        bind(&mut table, self.resolver, view, &OpCall { tool: tool.clone(), op, args })
-            .map_err(|r| AuditStatus::of_refusal(&r))
+        bind(self.tools, view, &OpCall { tool: tool.clone(), op, args }).map_err(|r| AuditStatus::of_refusal(&r))
     }
 
     fn unit(&self, s: &Subject<'_>, unit: UnitId) -> AuditStatus {
@@ -178,7 +168,7 @@ impl Auditor<'_, '_> {
             };
             prepared.push((expect, case, written, case_bound, inputs));
         }
-        let runner = self.resolver.runner();
+        let runner = self.tools.runner();
         let outcomes: Vec<_> = prepared
             .par_iter()
             .map(|(_, _, _, case_bound, inputs)| case_bound.as_ref().unwrap_or(&bound).run(&runner, inputs))
@@ -195,12 +185,7 @@ impl Auditor<'_, '_> {
     /// failed, its output cannot be read, or a hit says to skip the audit.
     fn hits(&self, s: &Subject<'_>, dir: &str, outcome: OpOutcome) -> Result<Vec<Hit>, AuditStatus> {
         let (t, audit) = (s.t, s.audit);
-        let out = match outcome {
-            OpOutcome::Ran(out) => out,
-            OpOutcome::Usage(u) => return Err(AuditStatus::Unavailable(u.to_string())),
-            OpOutcome::Failed(f) => return Err(AuditStatus::Skipped(f.to_string())),
-            OpOutcome::Unserved(why) => return Err(AuditStatus::Skipped(why)),
-        };
+        let out = AuditStatus::of_outcome(outcome)?;
         let ctx = ReadContext {
             tool: &t.tool,
             root: self.root,
@@ -245,7 +230,7 @@ impl Auditor<'_, '_> {
             unit: Some(dir.to_owned()),
             ..OpInputs::default()
         };
-        let outcome = bound.run(&self.resolver.runner(), &inputs);
+        let outcome = bound.run(&self.tools.runner(), &inputs);
         let _ = std::fs::remove_file(&empty);
         let OpOutcome::Ran(out) = outcome else {
             return None;

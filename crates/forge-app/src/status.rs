@@ -5,13 +5,12 @@ use forge_core::output::{Note, NoteKind};
 use forge_project::packs::Catalog;
 use forge_project::packs::ids::Decidable;
 use forge_project::packs::model::Provenance;
-use forge_tools::provision::{NetPolicy, Offline};
 
 use crate::analysis::{Analysis, analyse};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::hook::NoteStore;
-use crate::project::{Opened, Target, opened};
+use crate::project::{HOT_PATH, Opened, Target, opened};
 use crate::report::Report;
 use crate::report::sources::{Sources, build};
 use crate::writing::diff_text;
@@ -25,9 +24,6 @@ pub enum Render {
     /// One JSON object (`--json`).
     Json,
 }
-
-/// The network policy of a command that only reads (06.96: every other command is cache-only on the hot path).
-pub(crate) const READ_ONLY: NetPolicy = NetPolicy::CacheOnly(Offline::HotPath);
 
 /// What a report does with the notes hooks recorded (11.9).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -75,7 +71,7 @@ pub(crate) fn report_of(
         decisions: a.decisions,
         prepared: &a.prepared,
         table: a.table,
-        specs: &a.tools.specs,
+        specs: a.tools.specs(),
         setups: &a.setups,
         notes: extra_notes(a, hooks)?,
         audits,
@@ -100,8 +96,9 @@ pub(crate) fn pretty(v: &serde_json::Value) -> String {
 /// notes hooks recorded are printed, and cleared when printed as text (11.9).
 pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
     let hooks = if render == Render::Text { HookNotes::Take } else { HookNotes::Read };
-    let report = opened(ctx, target, |o| analyse(ctx, o, READ_ONLY, |a| report_of(&a, hooks, &crate::audit::run(&a))))?
-        .for_status();
+    let report =
+        opened(ctx, (target, HOT_PATH), |o| analyse(ctx, o, |a| report_of(&a, hooks, &crate::audit::run(&a))))?
+            .for_status();
     print_report(ctx, &report, render)?;
     Ok(Exit::Done)
 }
@@ -109,9 +106,9 @@ pub fn status(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit,
 /// `forge diff`: the `changes` and `drift` sections (11.23); exit 1 when there is either (11.24). Writes nothing.
 /// Ids in `forge.yaml` that name nothing stop it (07.13).
 pub fn diff(ctx: &Context<'_>, target: Target, render: Render) -> Result<Exit, AppError> {
-    let (report, text, differs) = opened(ctx, target, |o| {
+    let (report, text, differs) = opened(ctx, (target, HOT_PATH), |o| {
         o.stages.project().refuse_unknown_ids()?;
-        analyse(ctx, o, READ_ONLY, |a| {
+        analyse(ctx, o, |a| {
             let cs = &a.prepared.changes;
             let differs = !cs.changes().is_empty() || !cs.drift().is_empty();
             Ok((report_of(&a, HookNotes::Leave, &crate::audit::Audits::new())?.diff(), diff_text(cs), differs))
@@ -140,7 +137,7 @@ fn provenance<'c>(catalog: &'c Catalog, id: &str) -> Option<&'c Provenance> {
 /// `forge explain <id>`: the item's file, then every section's entries about it (11.21). An id that names nothing
 /// is `unknown id <id>`, exit 2; outside a git repository, a bundled item's file alone (11.22).
 pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> Result<Exit, AppError> {
-    let project = match crate::project::project(ctx, target) {
+    let project = match crate::project::project(ctx, target, HOT_PATH) {
         Err(AppError::Project(ProjectError::NotInRepository)) => {
             let bundled = Project::pack_tool(ctx.world, ctx.inventory(), false)?;
             let p = provenance(bundled.catalog()?, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
@@ -154,8 +151,8 @@ pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> R
         let o = &Opened::of(ctx.world, target, *stages)?;
         let p = provenance(o.stages.catalog()?, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
         let text = p.file.read(o.root()).unwrap_or_default();
-        let report = analyse(ctx, o, READ_ONLY, |a| report_of(&a, HookNotes::Leave, &crate::audit::run(&a)))?
-            .about(id, ctx.launcher);
+        let report =
+            analyse(ctx, o, |a| report_of(&a, HookNotes::Leave, &crate::audit::run(&a)))?.about(id, ctx.launcher);
         print_file(ctx, p, &text, Some(&report), render)
     })?;
     Ok(Exit::Done)

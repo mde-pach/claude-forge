@@ -1,7 +1,7 @@
 //! Provisioning (spec 06.84–06.103): Forge's pinned releases installed into the tool cache under a lock, checked
 //! against their sha256 before anything is extracted or run, package pins installed by their ecosystem's
-//! installer, the install state of each pin as a value, the network policy fixed once per invocation, and the
-//! PATH directories that expose pins to a session.
+//! installer, the install state of each pin as a value, under the downloads of the invocation's trigger (06.96),
+//! and the PATH directories that expose pins to a session.
 //!
 //! Every install holds `<cache>/tools/<tool>/.<version>.lock`, checks the state again once it has the lock, and
 //! builds the release beside its directory before renaming it into place, so `tools/<tool>/<version>/` exists
@@ -11,7 +11,6 @@
 mod path;
 
 use std::collections::{BTreeMap, BTreeSet};
-use std::fmt;
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -26,11 +25,12 @@ use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Libc, Platform};
 use forge_core::release::{self, FetchError};
 use forge_core::state::StateFile;
-use forge_core::world::env::Switch;
 use forge_core::world::home::{Home, LayerAccess, RepoId};
 use forge_core::world::http::{Http, HttpError};
 use forge_core::world::proc::{Invocation, Proc};
+use forge_packs::model::support::Tool;
 pub use forge_packs::model::tool_provision::{Asset, Installs, Package, PinSource, Provision, Release};
+use forge_sdk::action::Downloads;
 use serde::{Deserialize, Serialize};
 
 use crate::spec::ToolSpecs;
@@ -50,39 +50,8 @@ pub fn platform_keys(platform: Platform) -> Vec<String> {
     }
 }
 
-/// Why this invocation may not download (06.96).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum Offline {
-    /// `FORGE_NO_DOWNLOAD` is set.
-    Disabled,
-    /// A hook or command on the hot path.
-    HotPath,
-}
-
-/// Whether this invocation of Forge may download anything; fixed once per invocation (06.96).
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
-#[serde(rename_all = "kebab-case")]
-pub enum NetPolicy {
-    /// Downloads and installs are allowed.
-    Allowed,
-    /// Only what is already in the tool cache.
-    CacheOnly(Offline),
-}
-
-impl NetPolicy {
-    /// The policy of an invocation whose own kind `wants` a policy (06.96's table), overridden by
-    /// `FORGE_NO_DOWNLOAD`.
-    pub fn decide(downloads: Switch, wants: NetPolicy) -> NetPolicy {
-        match downloads {
-            Switch::Off => NetPolicy::CacheOnly(Offline::Disabled),
-            Switch::On => wants,
-        }
-    }
-}
-
-/// How long an installer may run.
-const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
+/// How long an installer may run (06.165): Forge's pins' and a pack test case's packages (04.83) alike.
+pub const INSTALL_TIMEOUT: Duration = Duration::from_secs(15 * 60);
 
 /// A failed install, as remembered (06.94) and reported.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -124,15 +93,13 @@ pub enum ProvisionError {
         /// The machine, when Forge knows it.
         platform: Option<Platform>,
     },
-    /// The policy forbids downloading.
+    /// The invocation's downloads are `forbidden` (06.96).
     #[error("Forge's {tool} {version} is not installed and downloads are off here")]
     Offline {
         /// The tool.
         tool: ToolId,
         /// Its pin.
         version: ReleaseVersion,
-        /// Why.
-        why: Offline,
     },
     /// The download failed (network, registry).
     #[error("could not download {tool} {version} ({url}): {source}")]
@@ -193,7 +160,7 @@ pub enum ProvisionError {
         tool: ToolId,
         /// Its pin.
         version: ReleaseVersion,
-        /// The installer's last line, or the reason it could not run.
+        /// Why, as its output says (06.73), or the reason it could not run.
         why: String,
     },
     /// The install left no executable (06.92).
@@ -307,41 +274,45 @@ impl ProvisionReport {
 // ---------------------------------------------------------------------------------------------------------------
 // The provisioner
 
-/// Installs and finds Forge's pins in the tool cache, under one network policy.
+/// Installs and finds Forge's pins in the tool cache, under the invocation's downloads. Built by the tool table
+/// alone ([`crate::ToolTable`]).
 #[derive(Debug)]
 pub struct Provisioner<'w> {
     home: &'w Home,
-    repo: &'w RepoId,
+    /// The repository whose failure memory it keeps (06.94); none outside a repository.
+    repo: Option<RepoId>,
     http: &'w Http,
     proc: &'w Proc,
-    specs: &'w ToolSpecs,
+    specs: ToolSpecs,
     platform: Option<Platform>,
-    net: NetPolicy,
+    downloads: Downloads,
     /// The pins it installed, whoever asked (a resolution installs a pin first, 06.24): `ensure_all` reports them, so
     /// `forge apply` says what it installed even when its analysis did the download (06.99).
     installed: Mutex<Vec<(ToolId, ReleaseVersion)>>,
 }
 
-/// What a provisioner works with: the World's parts it uses and the pins it knows.
-#[derive(Debug, Clone, Copy)]
-pub struct ProvisionWorld<'w> {
+/// What a provisioner works with: the World's parts it uses, the pins it knows and the downloads it is under.
+#[derive(Debug)]
+pub(crate) struct ProvisionWorld<'w> {
     /// The cache and state roots.
-    pub home: &'w Home,
+    pub(crate) home: &'w Home,
     /// The repository whose failure memory it keeps (06.94).
-    pub repo: &'w RepoId,
+    pub(crate) repo: Option<RepoId>,
     /// Downloads.
-    pub http: &'w Http,
+    pub(crate) http: &'w Http,
     /// Installers.
-    pub proc: &'w Proc,
+    pub(crate) proc: &'w Proc,
     /// The tools, with their pins.
-    pub specs: &'w ToolSpecs,
+    pub(crate) specs: ToolSpecs,
     /// This machine.
-    pub platform: Option<Platform>,
+    pub(crate) platform: Option<Platform>,
+    /// The invocation's downloads (06.96).
+    pub(crate) downloads: Downloads,
 }
 
 impl<'w> Provisioner<'w> {
-    /// A provisioner under `net`.
-    pub fn new(world: ProvisionWorld<'w>, net: NetPolicy) -> Provisioner<'w> {
+    /// A provisioner.
+    pub(crate) fn new(world: ProvisionWorld<'w>) -> Provisioner<'w> {
         Provisioner {
             home: world.home,
             repo: world.repo,
@@ -349,7 +320,7 @@ impl<'w> Provisioner<'w> {
             proc: world.proc,
             specs: world.specs,
             platform: world.platform,
-            net,
+            downloads: world.downloads,
             installed: Mutex::new(Vec::new()),
         }
     }
@@ -358,9 +329,9 @@ impl<'w> Provisioner<'w> {
         self.installed.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
     }
 
-    /// The network policy.
-    pub fn net(&self) -> NetPolicy {
-        self.net
+    /// The invocation's downloads (06.96).
+    pub fn downloads(&self) -> Downloads {
+        self.downloads
     }
 
     /// The home whose cache it uses.
@@ -378,11 +349,12 @@ impl<'w> Provisioner<'w> {
         move |e| cache(e.source)
     }
 
-    fn installer_of(&self, pin: &Provision, p: &Package) -> Result<(&'w Provision, &'w Installs), ProvisionError> {
+    /// The pinned tool installing `p`'s ecosystem: its spec, its pin and what it installs (06.89).
+    fn installer_of(&self, pin: &Provision, p: &Package) -> Result<(&Tool, &Provision, &Installs), ProvisionError> {
         self.specs
             .installer(&p.ecosystem)
-            .and_then(|s| s.provision.as_ref())
-            .and_then(|ip| ip.installs.as_ref().map(|i| (ip, i)))
+            .and_then(|s| Some((s.as_ref(), s.provision.as_ref()?)))
+            .and_then(|(s, ip)| ip.installs.as_ref().map(|i| (s, ip, i)))
             .ok_or_else(|| ProvisionError::NoInstaller {
                 tool: pin.tool.clone(),
                 version: pin.version.clone(),
@@ -400,7 +372,7 @@ impl<'w> Provisioner<'w> {
         match &pin.source {
             PinSource::Release(r) => Ok(dir.join(r.files.first().map_or(pin.tool.as_str(), String::as_str))),
             PinSource::Package(p) => {
-                let (installer, i) = self.installer_of(pin, p)?;
+                let (_, installer, i) = self.installer_of(pin, p)?;
                 if i.launch.is_some() {
                     return Ok(dir.join("bin").join(&p.binary));
                 }
@@ -421,16 +393,17 @@ impl<'w> Provisioner<'w> {
         done.then_some(exe)
     }
 
-    /// The repository's failure memory (06.94), by `<tool>@<version>`.
-    fn failures(&self) -> StateFile<BTreeMap<String, InstallFailure>> {
-        StateFile::new(self.home, self.home.tool_failures(self.repo))
+    /// The repository's failure memory (06.94), by `<tool>@<version>`; none outside a repository.
+    fn failures(&self) -> Option<StateFile<BTreeMap<String, InstallFailure>>> {
+        self.repo.as_ref().map(|repo| StateFile::new(self.home, self.home.tool_failures(repo)))
     }
 
     /// Remembers `failure` for `pin`, or forgets the pin's failure (`None`). A memory that cannot be written only
     /// costs a retry: the install's own result is what the caller gets.
     fn remember(&self, pin: &Provision, failure: Option<InstallFailure>) {
         let key = failure_key(pin);
-        let _ = self.failures().update(|all| match failure {
+        let Some(memory) = self.failures() else { return };
+        let _ = memory.update(|all| match failure {
             Some(f) => {
                 all.insert(key, f);
             }
@@ -448,7 +421,7 @@ impl<'w> Provisioner<'w> {
                 return InstallState::Installed { exe, layer: layer.access() };
             }
         }
-        if let Some(f) = self.failures().read().remove(&failure_key(pin)) {
+        if let Some(f) = self.failures().and_then(|m| m.read().remove(&failure_key(pin))) {
             return InstallState::Failed(f);
         }
         if self.home.writable_tool_cache().tool_dir(&pin.tool, &pin.version).exists() {
@@ -457,17 +430,17 @@ impl<'w> Provisioner<'w> {
         InstallState::Absent
     }
 
-    /// The pin's executable, installing it first (and its installer) when the policy allows (06.24, 06.86).
+    /// The pin's executable, installing it first (and its installer) where downloads are allowed (06.24, 06.86).
     pub fn ensure(&self, pin: &Provision) -> Result<PathBuf, ProvisionError> {
-        match (self.state(pin), self.net) {
+        match (self.state(pin), self.downloads) {
             (InstallState::Installed { exe, .. }, _) => return Ok(exe),
-            (InstallState::Failed(f), NetPolicy::CacheOnly(_)) => {
+            (InstallState::Failed(f), Downloads::Forbidden) => {
                 return Err(ProvisionError::Remembered(f));
             }
-            (_, NetPolicy::CacheOnly(why)) => {
-                return Err(ProvisionError::Offline { tool: pin.tool.clone(), version: pin.version.clone(), why });
+            (_, Downloads::Forbidden) => {
+                return Err(ProvisionError::Offline { tool: pin.tool.clone(), version: pin.version.clone() });
             }
-            (_, NetPolicy::Allowed) => {}
+            (_, Downloads::Allowed) => {}
         }
         let layer = self.home.writable_tool_cache();
         let dir = layer.tool_dir(&pin.tool, &pin.version);
@@ -530,7 +503,7 @@ impl<'w> Provisioner<'w> {
     }
 
     fn install_package(&self, pin: &Provision, p: &Package, dir: &Path) -> Result<PathBuf, ProvisionError> {
-        let (installer, i) = self.installer_of(pin, p)?;
+        let (installer_spec, installer, i) = self.installer_of(pin, p)?;
         let installer_exe = self.ensure(installer)?;
         if dir.exists() {
             fs::remove_dir_all(dir).map_err(Self::cache_err(pin, "cannot remove an incomplete install"))?;
@@ -564,9 +537,8 @@ impl<'w> Provisioner<'w> {
         };
         let out = self.proc.run(&inv).map_err(|e| failed(e.to_string()))?;
         if !out.status.success() {
-            let stderr = out.stderr_text();
-            let why = stderr.lines().rev().map(str::trim).find(|l| !l.is_empty()).unwrap_or("no error message");
-            return Err(failed(why.to_owned()));
+            let (stdout, stderr) = (out.stdout_text(), out.stderr_text());
+            return Err(failed(installer_spec.failure(&stdout, &stderr)));
         }
         let built = dir.join(forge_core::template::fill(&i.bin, &vars));
         let missing = || {
@@ -590,11 +562,9 @@ impl<'w> Provisioner<'w> {
                 let bin = built.to_string_lossy().into_owned();
                 vars.push(("installer", &inst));
                 vars.push(("bin", &bin));
-                let line: Vec<String> =
-                    words.iter().map(|w| forge_core::shell::quote(&forge_core::template::fill(w, &vars))).collect();
+                let argv: Vec<String> = words.iter().map(|w| forge_core::template::fill(w, &vars)).collect();
                 let exe = dir.join("bin").join(&p.binary);
-                let script = format!("#!/bin/sh\nexec {} \"$@\"\n", line.join(" "));
-                write_atomic(&exe, script.as_bytes(), Mode::PrivateExecutable)
+                forge_core::shell::write_launcher(&exe, &argv)
                     .map_err(Self::write_err(pin, "cannot write its launcher"))?;
                 exe
             }
@@ -642,8 +612,7 @@ impl<'w> Provisioner<'w> {
     ) -> ProvisionReport {
         let mut report = ProvisionReport::default();
         let mut failed_installers: BTreeSet<ToolId> = BTreeSet::new();
-        let wanted: BTreeSet<&ToolId> = tools.into_iter().collect();
-        for pin in wanted.into_iter().filter_map(|id| self.specs.get(id)?.provision.as_ref()) {
+        for pin in self.pinned(tools).into_iter().filter_map(|id| self.specs.get(id)?.provision.as_ref()) {
             let before = self.installed().len();
             on(&pin.tool, Progress::Installing);
             let result = self.ensure(pin);
@@ -720,14 +689,4 @@ fn package_vars<'a>(
         ("binary", p.binary.as_str()),
         ("runtime", i.runtime.as_ref().map_or("", |r| r.version.as_str())),
     ]
-}
-
-impl fmt::Display for NetPolicy {
-    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        match self {
-            NetPolicy::Allowed => f.write_str("allowed"),
-            NetPolicy::CacheOnly(Offline::Disabled) => f.write_str("cache-only (disabled)"),
-            NetPolicy::CacheOnly(Offline::HotPath) => f.write_str("cache-only (hot-path)"),
-        }
-    }
 }

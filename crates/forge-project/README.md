@@ -7,34 +7,40 @@ Layer 5 of Forge: **the Project**, the one place a repository's (or the user lev
 Inputs (level, Repository, packs, listing)
    └─► Catalog ─► forge.yaml + personal file ─► Decisions
                        └─► ProjectFacts ─────────────┴─► Plan      (each built at most once)
+   └─► ToolTable (the catalog's tools; downloads from the trigger's run policy, 06.96)
 ```
 
 Every command, hook, pack tool and `forge internal` opens a `Project`; none loads the packs, reads `forge.yaml` or
 builds facts or a plan itself. The builders (`Catalog::load`, `ProjectConfig::parse`, `PersonalConfig::parse`,
-`Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`) are clippy `disallowed_methods`
+`Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`, `ToolSpecs::from_catalog`,
+`ToolTable::new`) are clippy `disallowed_methods`
 everywhere else (`clippy.toml`), and forge-app depends on neither forge-packs nor forge-model (`deny.toml`).
 
 ## Public API
 
 - Opening, one named constructor per caller:
-  - `Project::command(world, code, level)`: at project level the repository of the working directory
+  - `Project::command(world, code, level, trigger)`: at project level the repository of the working directory
     (`CLAUDE_PROJECT_DIR`, else the working directory, up to its git root; 11.36, 12.7, 12.20), at user level the
     bundled packs alone.
   - `Project::pack_tool(world, code, checked)`: `forge pack validate | test | dump` and `forge internal`: the
     repository's packs inside one, the bundled packs alone outside (02.58); `checked` checks the bundled files as the
     project's (02.57).
   - `Project::packs_dir(world, code, dir)`: `forge pack validate <dir>` (02.59).
-  - `Project::hook(world, code, level, repository)`: the level of a hook call, with the repository its scope
-    resolved (09 "Project of a call").
+  - `Project::hook(world, code, (level, trigger), repository)`: the level of a hook call, with the repository its
+    scope resolved (09 "Project of a call").
+  - Every Project runs under a trigger (08.69): a command's and a hook's is given; the pack tools' and the cases' is
+    `full-report`.
   - `Project::case` / `Project::written_case`: a pack test case's repository over the test's catalog (04.84); a
     written case (a policy's or a catalogue's, 04.126, 05.106) lists the files it wrote and reads no configuration:
     its files are what it is about.
-- What it is built from: `root()`, `repository()` (`Repository { root, id }`, found together), `catalog()` (loaded
+- What it is built from: `root()`, `base()` (the level's base and state id: the repository's, or Claude Code's
+  configuration directory at user level), `repository()` (`Repository { root, id }`, found together), `catalog()` (loaded
   once; every load issue fails it, 02.51–02.53), `load_issues()`, `config()`, `config_exists()`, `unknown_ids()`
   and `refuse_unknown_ids()` (07.13).
 - `project.with(|stages| ..)`: the scope the other stages live in. `Stages` builds `decisions()`, `repo_files()`,
   `facts()` and `plan()` at most once while the closure runs (the plan borrows the facts and the catalog, so they
-  share that frame and never outlive the Project), and records the tool table's answers the plan asked
+  share that frame and never outlive the Project), `tools()`: the ToolTable every user of a tool in the scope asks
+  (06.11), and records the tool table's answers the plan asked
   (`tool_answers()`, `ToolAnswer`).
 - The hook cache's checks: `fingerprint(also, files)` over what the stages are built from, and `tools_same(answers)`
   (09.20).

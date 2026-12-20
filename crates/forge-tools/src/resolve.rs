@@ -1,12 +1,12 @@
 //! Resolution (06.11–06.32): which executable runs tool T in unit U, at which version, decided once per (tool,
-//! unit) per run by [`ToolResolver`] and kept in a [`ToolTable`]. A resolution is a [`ResolvedTool`] with its
+//! unit) per process by the one [`ToolTable`] of a Project. A resolution is a [`ResolvedTool`] with its
 //! [`Provenance`], or a typed [`Unavailable`] reason rendered as a note in one place (06.29).
 
 use std::collections::BTreeMap;
 use std::fmt;
 use std::fs;
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
+use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
 use forge_core::fs::is_executable;
@@ -14,12 +14,18 @@ use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{NextBy, Note, NoteKind};
 use forge_core::platform::Platform;
 use forge_core::version::Version;
-use forge_core::world::home::Home;
+use forge_core::world::home::{Home, RepoId};
+use forge_core::world::http::Http;
+use forge_core::world::proc::Proc;
 use forge_packs::model::support::{SourceSpec, SubstituteWhen};
+use forge_sdk::action::Downloads;
+use forge_sdk::types::Servers;
 use serde::{Deserialize, Serialize};
 
-use crate::provision::{InstallFailure, NetPolicy, Provision, ProvisionError, Provisioner, no_platform, platform_name};
-use crate::runner::ToolRunner;
+use crate::provision::{
+    InstallFailure, Provision, ProvisionError, ProvisionWorld, Provisioner, no_platform, platform_name,
+};
+use crate::runner::{SearchPath, ToolRunner};
 use forge_packs::model::support::Tool;
 use forge_packs::model::tool_version::{Uncovered, VersionFrom};
 
@@ -141,19 +147,6 @@ impl Unavailable {
         }
     }
 
-    /// The tool the note is about.
-    pub fn tool(&self) -> Option<&ToolId> {
-        match self {
-            Unavailable::NotInstalled { .. } => None,
-            Unavailable::NoTool { tool }
-            | Unavailable::PinMissing { tool, .. }
-            | Unavailable::VersionUnreadable { tool }
-            | Unavailable::NotCovered { tool, .. }
-            | Unavailable::NoPlatform { tool, .. }
-            | Unavailable::InstallFailed { tool, .. } => Some(tool),
-        }
-    }
-
     /// Its note kind (06.29).
     pub fn note_kind(&self) -> NoteKind {
         match self {
@@ -234,7 +227,7 @@ impl fmt::Display for Unavailable {
 /// The answer for one (tool, unit).
 pub type Resolution = Result<ResolvedTool, Unavailable>;
 
-/// How long a version question may take.
+/// How long a version question may take (06.165).
 const VERSION_TIMEOUT: Duration = Duration::from_secs(30);
 
 /// An executable a source yielded, before its version is known.
@@ -273,58 +266,111 @@ impl Search {
     }
 }
 
-/// The one place that answers "which executable, which version" (ARCHITECTURE invariant 2).
-#[derive(Debug)]
-pub struct ToolResolver<'w> {
-    specs: &'w ToolSpecs,
+/// The tool table of a Project (06.11): the tool specs, the search path, the version cache, provisioning under the
+/// invocation's downloads (06.96) and the resolution of each (tool, unit), made at most once while the process runs.
+/// The one place that answers "which executable, which version" (ARCHITECTURE invariant 2), built by forge-project
+/// alone (invariant 9) and handed to every user of a tool: a run, apply's analysis and setups, audits, servers, the
+/// hook, pack code.
+pub struct ToolTable<'w> {
+    specs: ToolSpecs,
     provisioner: Provisioner<'w>,
-    runner: ToolRunner<'w>,
-    versions: &'w VersionCache,
+    proc: &'w Proc,
+    /// The `PATH` Forge read at startup, without Forge's launcher directories (06.23, 06.102).
+    inherited: Vec<PathBuf>,
+    /// Forge's path directories, then `inherited`: made when first asked.
+    search: OnceLock<SearchPath>,
+    servers: Option<Box<dyn Servers>>,
+    versions: VersionCache,
+    /// The level's base: where unit directories are.
+    root: PathBuf,
     platform: Option<Platform>,
     per_run: Mutex<BTreeMap<String, Option<Version>>>,
+    /// Each (tool, unit directory)'s resolution, made once: a cell per key, so two threads asking the same key wait
+    /// for one resolution and different keys resolve at once.
+    resolutions: Mutex<BTreeMap<(ToolId, String), Once>>,
 }
 
-/// What a resolver is built from.
-#[derive(Debug)]
-pub struct ResolverParts<'w> {
-    /// The tools.
-    pub specs: &'w ToolSpecs,
-    /// The pins, under the invocation's network policy.
-    pub provisioner: Provisioner<'w>,
-    /// The runner (with the search path).
-    pub runner: ToolRunner<'w>,
-    /// The cross-run version cache.
-    pub versions: &'w VersionCache,
-    /// This machine.
-    pub platform: Option<Platform>,
+/// A resolution made at most once.
+type Once = Arc<OnceLock<Resolution>>;
+
+impl fmt::Debug for ToolTable<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("ToolTable").field("root", &self.root).finish_non_exhaustive()
+    }
 }
 
-impl<'w> ToolResolver<'w> {
-    /// A resolver.
-    pub fn new(parts: ResolverParts<'w>) -> ToolResolver<'w> {
-        ToolResolver {
+/// What a tool table is built from.
+pub struct TableParts<'w> {
+    /// The cache and state roots.
+    pub home: &'w Home,
+    /// Downloads.
+    pub http: &'w Http,
+    /// Processes.
+    pub proc: &'w Proc,
+    /// The catalog's tools.
+    pub specs: ToolSpecs,
+    /// The level's base (the repository root, Claude Code's directory at user level) and its state id; `None`
+    /// outside a repository (no failure memory, 06.94; no running servers).
+    pub base: Option<(PathBuf, RepoId)>,
+    /// The `PATH` Forge read at startup.
+    pub path: Vec<PathBuf>,
+    /// The repository's running servers, which every tool run asks first (06.155).
+    pub servers: Option<Box<dyn Servers>>,
+    /// The invocation's downloads: its trigger's run policy cell (06.96).
+    pub downloads: Downloads,
+}
+
+impl<'w> ToolTable<'w> {
+    /// The tool table of a Project. Called once, by forge-project (clippy `disallowed_methods`).
+    pub fn new(parts: TableParts<'w>) -> ToolTable<'w> {
+        let launchers = parts.home.launch_root();
+        let inherited = parts.path.into_iter().filter(|d| !d.starts_with(&launchers)).collect();
+        let (root, repo) = parts.base.map_or((PathBuf::new(), None), |(root, id)| (root, Some(id)));
+        let provisioner = Provisioner::new(ProvisionWorld {
+            home: parts.home,
+            repo,
+            http: parts.http,
+            proc: parts.proc,
+            specs: parts.specs.clone(),
+            platform: Platform::current(),
+            downloads: parts.downloads,
+        });
+        ToolTable {
             specs: parts.specs,
-            provisioner: parts.provisioner,
-            runner: parts.runner,
-            versions: parts.versions,
-            platform: parts.platform,
+            provisioner,
+            proc: parts.proc,
+            inherited,
+            search: OnceLock::new(),
+            servers: parts.servers,
+            versions: VersionCache::new(parts.home),
+            root,
+            platform: Platform::current(),
             per_run: Mutex::new(BTreeMap::new()),
+            resolutions: Mutex::new(BTreeMap::new()),
         }
     }
 
     /// The tools it knows.
-    pub fn specs(&self) -> &'w ToolSpecs {
-        self.specs
+    pub fn specs(&self) -> &ToolSpecs {
+        &self.specs
     }
 
-    /// The runner.
-    pub fn runner(&self) -> ToolRunner<'w> {
-        self.runner
+    /// The search path (06.23): Forge's path directories of its pinned tools, then the inherited `PATH`.
+    fn search_path(&self) -> &SearchPath {
+        self.search.get_or_init(|| {
+            let exposed = self.provisioner.path_dirs(self.specs.iter().map(|s| &s.id));
+            SearchPath::new(exposed, self.inherited.clone())
+        })
+    }
+
+    /// The runner every tool process goes through (06.43), asking the running servers first (06.155).
+    pub fn runner(&self) -> ToolRunner<'_> {
+        ToolRunner::new(self.proc, self.search_path(), self.servers.as_deref())
     }
 
     /// The cross-run cache of versions and other kept answers.
-    pub fn versions(&self) -> &'w VersionCache {
-        self.versions
+    pub fn versions(&self) -> &VersionCache {
+        &self.versions
     }
 
     /// The provisioner.
@@ -332,18 +378,39 @@ impl<'w> ToolResolver<'w> {
         &self.provisioner
     }
 
-    /// The network policy of this invocation.
-    pub fn net(&self) -> NetPolicy {
-        self.provisioner.net()
+    /// The invocation's downloads (06.96).
+    pub fn downloads(&self) -> Downloads {
+        self.provisioner.downloads()
     }
 
     fn home(&self) -> &'w Home {
         self.provisioner.home()
     }
 
-    /// Resolves `tool` in `unit`: substitutes first (06.26), then the tool's sources in order. Callers go through
-    /// a [`ToolTable`], which asks this at most once per (tool, unit).
+    /// The resolution of `tool` in `unit`, made the first time it is asked and the same for every later asker
+    /// (06.11), whichever thread asks.
     pub fn resolve(&self, unit: &dyn UnitView, tool: &ToolId) -> Resolution {
+        let cell = {
+            let mut all = self.resolutions.lock().unwrap_or_else(PoisonError::into_inner);
+            Arc::clone(all.entry((tool.clone(), unit.dir().to_owned())).or_default())
+        };
+        cell.get_or_init(|| self.resolve_now(unit, tool)).clone()
+    }
+
+    /// Whether `tool` is configured for the unit at `unit_dir` (06.20, 06.56, 04.47): the one answer, the plan's and
+    /// the run's. A tool Forge does not know counts as configured, so the plan places it and the run reports it.
+    pub fn configured(&self, tool: &ToolId, unit_dir: &str) -> bool {
+        configured(self.specs.get(tool).map(AsRef::as_ref), &self.root, unit_dir)
+    }
+
+    /// Whether the project itself configures `tool` for the unit at `unit_dir` (05.68): Forge's own layer aside.
+    pub fn project_configures(&self, tool: &ToolId, unit_dir: &str) -> bool {
+        self.specs.get(tool).is_some_and(|s| crate::config::project_configures(s, &self.root, unit_dir))
+    }
+
+    /// Resolves `tool` in `unit`: substitutes first (06.26), then the tool's sources in order. Asked by
+    /// [`ToolTable::resolve`] at most once per (tool, unit).
+    fn resolve_now(&self, unit: &dyn UnitView, tool: &ToolId) -> Resolution {
         let Some(spec) = self.specs.get(tool) else {
             return Err(Unavailable::NoTool { tool: tool.clone() });
         };
@@ -406,7 +473,7 @@ impl<'w> ToolResolver<'w> {
         // A copy found before the pin whose version no range covers gives way to the pin, when the tool has one.
         if spec.span(&version).is_none()
             && found.provenance != Provenance::Pin
-            && spec.sources.iter().any(|s| matches!(s, SourceSpec::Pinned))
+            && spec.is_pinned()
             && let Some(pin) = spec.provision.as_ref()
             && let Some(exe) = self.pin_exe(pin)
         {
@@ -448,7 +515,7 @@ impl<'w> ToolResolver<'w> {
     }
 
     fn on_path(&self, spec: &Tool) -> Option<PathBuf> {
-        Self::names(spec).iter().find_map(|n| self.runner.search().find(n))
+        Self::names(spec).iter().find_map(|n| self.search_path().find(n))
     }
 
     /// The launch words with their program at its resolved path when the program is a Forge tool (06.18): `None`
@@ -501,7 +568,7 @@ impl<'w> ToolResolver<'w> {
                 }
                 SourceSpec::Path { names } => {
                     looked.push(Provenance::Machine);
-                    names.iter().find_map(|n| self.runner.search().find(n)).map(|exe| {
+                    names.iter().find_map(|n| self.search_path().find(n)).map(|exe| {
                         let from_forge = exe.starts_with(self.home().path_root());
                         Search::Found(Found::at(
                             exe,
@@ -575,7 +642,7 @@ impl<'w> ToolResolver<'w> {
     fn pin_search(&self, spec: &Tool, pin: &Provision, pin_missing: &mut Option<Unavailable>) -> Option<Search> {
         let failed = match self.provisioner.ensure(pin) {
             Ok(exe) => return Some(Search::Found(Self::pinned(pin, exe, Provenance::Pin))),
-            Err(e) if self.net() == NetPolicy::Allowed => {
+            Err(e) if self.downloads() == Downloads::Allowed => {
                 return Some(Search::Failed(Unavailable::from_provision(pin, &e, self.platform)));
             }
             Err(ProvisionError::Remembered(f)) => Some(f),
@@ -640,8 +707,9 @@ impl<'w> ToolResolver<'w> {
     /// Runs the executable with the version words, through the runner (06.43).
     fn ask(&self, spec: &Tool, argv: &[String], args: &[String]) -> Option<Version> {
         let words: Vec<String> = argv.iter().chain(args).cloned().collect();
-        let inv = self.runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
-        let out = self.runner.run(&spec.id, &inv).ok()?;
+        let runner = self.runner();
+        let inv = runner.invocation(spec, &words).timeout(VERSION_TIMEOUT);
+        let out = runner.run(&spec.id, &inv).ok()?;
         Version::first_in(&out.stdout).or_else(|| Version::first_in(&out.stderr))
     }
 
@@ -656,32 +724,34 @@ impl<'w> ToolResolver<'w> {
 pub fn executables(spec: &Tool) -> Vec<String> {
     match spec.provision.as_ref().filter(|p| !p.path.is_empty()) {
         Some(p) => p.path.clone(),
-        None => ToolResolver::names(spec),
+        None => ToolTable::names(spec),
     }
 }
 
 // ---------------------------------------------------------------------------------------------------------------
-// The tool table
+// A selection of resolutions
 
-/// A process's resolutions, by (tool, unit directory): each made at most once (06.11). A value, resolved per
-/// process and never stored.
+/// Whether `spec`'s tool is configured for the unit at `unit_dir` of the base `root` (06.20, 06.56, 04.47): a tool
+/// Forge does not know (`None`) counts as configured. The one implementation, behind [`ToolTable::configured`] and
+/// the hook cache's check of a plan's answers (09.20).
+pub fn configured(spec: Option<&Tool>, root: &Path, unit_dir: &str) -> bool {
+    spec.is_none_or(|s| crate::config::configured(s, root, unit_dir))
+}
+
+/// Some resolutions read from the table, by (tool, unit directory): those of a plan's rules and formatters, as
+/// `forge apply` and `forge status` list them.
 #[derive(Debug, Clone, Default)]
-pub struct ToolTable {
+pub struct Resolutions {
     entries: BTreeMap<(ToolId, String), Resolution>,
 }
 
-impl ToolTable {
-    /// An empty table.
-    pub fn new() -> ToolTable {
-        ToolTable::default()
+impl Resolutions {
+    /// `tool` in `unit`, resolved by `table` and kept here.
+    pub fn add(&mut self, table: &ToolTable<'_>, unit: &dyn UnitView, tool: &ToolId) -> &Resolution {
+        self.entries.entry((tool.clone(), unit.dir().to_owned())).or_insert_with(|| table.resolve(unit, tool))
     }
 
-    /// The resolution of `tool` in `unit`, resolving it the first time it is asked.
-    pub fn resolve(&mut self, resolver: &ToolResolver<'_>, unit: &dyn UnitView, tool: &ToolId) -> &Resolution {
-        self.entries.entry((tool.clone(), unit.dir().to_owned())).or_insert_with(|| resolver.resolve(unit, tool))
-    }
-
-    /// The resolution already made, if any.
+    /// The resolution kept, if any.
     pub fn get(&self, tool: &ToolId, unit_dir: &str) -> Option<&Resolution> {
         self.entries.get(&(tool.clone(), unit_dir.to_owned()))
     }

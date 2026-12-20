@@ -3,7 +3,6 @@
 
 use forge_core::relpath::under;
 use std::path::Path;
-use std::time::Duration;
 
 use forge_core::template;
 use forge_core::world::proc::ExitStatus;
@@ -12,12 +11,9 @@ use forge_packs::model::support::{Served, ServedAsk};
 use forge_sdk::types::{Asked, Overlaid, ServedFile};
 use serde_json::Value;
 
-use crate::ops::{BoundOp, OpInputs, OpOutcome};
+use crate::ops::{BoundOp, OpInputs};
 use crate::output::ToolOutput;
 use crate::runner::ToolRunner;
-
-/// How long a server may take when the run gives no timeout.
-const ASK_LIMIT: Duration = Duration::from_secs(60);
 
 /// What the running server answering `bound`'s operation gives in place of its command line (06.155), asked in
 /// the unit `inputs` names. What it is asked of is what the command line would read: the files given and the paths
@@ -75,7 +71,7 @@ pub(crate) fn ask(bound: &BoundOp, runner: &ToolRunner<'_>, inputs: &OpInputs) -
         .filter(|o| watched(&o.path))
         .collect();
     let asked = Asked { ask: Some(served.ask), files: asked_files, overlay };
-    let within = inputs.timeout.unwrap_or(ASK_LIMIT);
+    let within = inputs.timeout;
     let mut answer = servers.served(unit, (&spec.server_slot()?, &served.by), asked, within)?;
     if served.ask == ServedAsk::Formatting {
         return formatting(served, &answer, (root, cwd), stdin.map(|o| o.text));
@@ -141,9 +137,7 @@ fn listed(bound: &BoundOp, runner: &ToolRunner<'_>, op: &str, inputs: &OpInputs)
     let lister = bound.sibling(&OpName::parse(op).ok()?).ok()?;
     let at =
         OpInputs { cwd: inputs.cwd.clone(), timeout: inputs.timeout, unit: inputs.unit.clone(), ..OpInputs::default() };
-    let OpOutcome::Ran(out) = lister.run(runner, &at) else {
-        return None;
-    };
+    let out = lister.run(runner, &at).output().ok()?;
     Some(out.stdout.lines().map(str::trim).filter(|l| !l.is_empty()).map(str::to_owned).collect())
 }
 

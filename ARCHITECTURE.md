@@ -30,7 +30,8 @@ Beside the pipeline:
 
 ```
 World (ports, built once in forge-cli): Env · Home · Proc · Git · Http · Clock
-Tools:   ToolSpec ─► ToolResolver ─► ToolTable (a resolved tool with its provenance, or unavailable)
+Tools:   ToolSpecs + PATH + version cache + provisioning (downloads: the trigger's run policy) ─► ToolTable, one per
+         Project ─► each (tool, unit) resolved once: a tool with its provenance, or unavailable
 Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, plan) ─► (Response, Effects) ─► JSON at the edge
 Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record
          remove = apply(Desired::empty);  drift = Actual vs Record
@@ -49,12 +50,12 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 | 2 | `forge-guard` | Bash parsing with the command models, policy deciders, behaviour counting. | Pure. |
 | 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access. | The only API pack code uses. |
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers (locks, manifests), pack extensions. | Depend on `forge-sdk` and `forge-core` only. |
-| 4 | `forge-tools` | ToolSpec → ToolResolver → ToolTable, invocation, readers, config dialects and layers, provisioning. | Every external tool runs through it. |
+| 4 | `forge-tools` | The ToolTable (specs, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers. | Every external tool runs through it. |
 | 4 | `forge-services` | Supervised servers: the type service, the LSP hub, MCP servers. | One lifecycle for every server. |
 | 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). | |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
-| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions), each built at most once in one scope (`Project::with`); one error type for all of them. | The only crate that assembles the stages; it re-exports their types, never their builders. |
+| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. | The only crate that assembles the stages; it re-exports their types, never their builders. |
 | 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
 | — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
 | 7 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
@@ -64,7 +65,7 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 
 1. Wire types exist only inside `forge-packs`; everything downstream works on the Catalog.
 2. Each decision has one owner and one function: where a pack applies (Activation), a condition
-   (`Condition::eval`), a run's powers (the run policy of its trigger), which binary runs a tool (`ToolResolver`),
+   (`Condition::eval`), a run's powers (the run policy of its trigger), which binary runs a tool (`ToolTable::resolve`),
    what a finding becomes (the disposition), the turn (`Turn`), what apply writes (the change set). Nothing else
    recomputes them or branches on their reason text.
 3. The world enters through `forge-core`'s ports only (clippy `disallowed_methods`, `clippy.toml`).
@@ -75,8 +76,8 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
    tool names, hook JSON and transcript are known only in forge-app's `host` module.
 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
-   `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level` and `Plan::build` are called
-   there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
+   `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`,
+   `ToolSpecs::from_catalog` and `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
    `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model).
 
 ## Design rules

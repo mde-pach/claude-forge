@@ -582,17 +582,3 @@ pub fn replaced_keys(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String
         })
         .collect()
 }
-
-/// The include paths the project's config at `found` names, followed through the dialect (06.63), for the
-/// audit's reading of the config the tool runs with.
-pub fn includes_of(spec: &Tool, found: &FoundConfig, text: &str) -> Vec<String> {
-    let Ok((cfg, dialect)) = dialect_of(spec) else {
-        return Vec::new();
-    };
-    let Some(Layering::Include(inc)) = &cfg.layering else {
-        return Vec::new();
-    };
-    let table = found.within.table();
-    let at = IncludeAt { table: &table, key: inc.key.as_deref(), list: ListForm::of(inc.list) };
-    dialect.included(text, &at).unwrap_or_default()
-}

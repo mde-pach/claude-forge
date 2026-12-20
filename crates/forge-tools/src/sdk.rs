@@ -14,7 +14,7 @@ use forge_sdk::action::ActionRequest;
 use forge_sdk::error::Slot;
 use forge_sdk::tools::{Passed, RunDir, ToolAnswer, ToolCall, ToolFinding, Tools};
 
-use crate::ops::{BoundOp, Copies, OpCall, OpInputs, OpOutcome, bind_resolved};
+use crate::ops::{BoundOp, Copies, OpCall, OpInputs, bind_resolved};
 use crate::read::{ArgsFrom, ReadContext, ReadOutcome, Reader, ReportFile, WrittenFrom};
 use crate::resolve::ResolvedTool;
 use crate::runner::ToolRunner;
@@ -103,16 +103,14 @@ impl PackTools<'_> {
             reader: placeholders.clone(),
             stdin: None,
             cwd: Some(run_dir),
-            timeout: None,
+            timeout: crate::ops::OUTSIDE_RUN_TIMEOUT,
             unit: Some(req.unit.clone()),
             overlay: None,
             copies: neutralise,
         };
-        let out = match bound.run(&self.runner, &inputs) {
-            OpOutcome::Ran(out) => out,
-            OpOutcome::Usage(u) => return Ok(ToolAnswer::Skipped(u.note())),
-            OpOutcome::Failed(f) => return Ok(ToolAnswer::Skipped(f.note())),
-            OpOutcome::Unserved(why) => return Ok(ToolAnswer::Skipped(Note::new(NoteKind::NotEnforced, why))),
+        let out = match bound.run(&self.runner, &inputs).output() {
+            Ok(out) => out,
+            Err(note) => return Ok(ToolAnswer::Skipped(note)),
         };
         let Some(reader) = reader else {
             let reason = bound.spec().failure(&out.stdout, &out.stderr);

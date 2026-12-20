@@ -33,8 +33,8 @@ deny = [
   # check -> tools and services -> tools are same-layer edges (the runtime becomes check -> services -> tools, step R).
   { crate = "forge-tools", wrappers = ["forge-services", "forge-check", "forge-apply", "forge-project", "forge-app"] },
   # check -> services: forge-check asks the type service itself (goes, step R).
-  { crate = "forge-services", wrappers = ["forge-check", "forge-app"] },
-  { crate = "forge-check", wrappers = ["forge-app", "forge-cli", "forge-packs"] },
+  { crate = "forge-services", wrappers = ["forge-check", "forge-project", "forge-app"] },
+  { crate = "forge-check", wrappers = ["forge-project", "forge-app", "forge-cli", "forge-packs"] },
   { crate = "forge-capabilities", wrappers = ["forge-app"] },
   { crate = "forge-apply", wrappers = ["forge-app", "forge-cli"] },
   { crate = "forge-launcher", wrappers = ["forge-app", "forge-cli"] },

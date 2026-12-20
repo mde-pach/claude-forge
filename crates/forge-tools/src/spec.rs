@@ -15,14 +15,9 @@ pub struct ToolSpecs {
 }
 
 impl ToolSpecs {
-    /// Every tool of `catalog`.
+    /// Every tool of `catalog`. Called once, by forge-project, for its tool table (clippy `disallowed_methods`).
     pub fn from_catalog(catalog: &Catalog) -> ToolSpecs {
-        ToolSpecs::from_tools(catalog.tools())
-    }
-
-    /// The given tools.
-    pub fn from_tools<'a>(tools: impl IntoIterator<Item = &'a Tool>) -> ToolSpecs {
-        ToolSpecs { by_id: tools.into_iter().map(|t| (t.id.clone(), Arc::new(t.clone()))).collect() }
+        ToolSpecs { by_id: catalog.tools().map(|t| (t.id.clone(), Arc::new(t.clone()))).collect() }
     }
 
     /// A tool.

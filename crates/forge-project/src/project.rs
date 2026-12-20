@@ -5,6 +5,7 @@ use std::cell::OnceCell;
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
+use forge_check::Trigger;
 use forge_core::hash::Sha256Hex;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
@@ -12,11 +13,13 @@ use forge_packs::model::items::Level;
 use forge_packs::source::{FileTree, Inputs as Load};
 use forge_packs::{BundledChecks, Catalog, Issue, PersonalConfig, ProjectConfig};
 use forge_sdk::Built;
-use forge_tools::ToolSpecs;
 
 use crate::error::ProjectError;
 use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
-use crate::stages::{Cells, Stages, ToolAnswer, configured};
+use crate::stages::{Cells, Stages, ToolAnswer};
+
+/// The trigger a pack tool runs under (08.69): `forge pack test` installs what its cases need.
+const PACK_TOOL: Trigger = Trigger::FullReport;
 
 /// `.forge/` directories that are Forge's outputs, not inputs of the stages.
 const OUTPUT_DIRS: &[&str] = &["tools", "personal"];
@@ -36,11 +39,13 @@ struct Configs {
 }
 
 /// A repository (or the user level) as one value: what its stages are built from, and the stages themselves, each
-/// built at most once. The only place the catalog, the project facts and the plan are assembled.
+/// built at most once. The only place the catalog, the project facts, the plan and the tool table are assembled.
 pub struct Project<'w> {
     pub(crate) world: &'w World,
     pub(crate) code: Built<'w>,
     pub(crate) inputs: Inputs,
+    /// The trigger the command or hook runs under (08.69): its run policy decides the downloads (06.96).
+    trigger: Trigger,
     catalog: CatalogCell<'w>,
     configs: OnceCell<Result<Configs, ProjectError>>,
 }
@@ -57,37 +62,54 @@ fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, ProjectError> {
 }
 
 impl<'w> Project<'w> {
-    fn of(world: &'w World, code: Built<'w>, inputs: Inputs, catalog: CatalogCell<'w>) -> Project<'w> {
-        Project { world, code, inputs, catalog, configs: OnceCell::new() }
+    fn of(
+        world: &'w World,
+        code: Built<'w>,
+        (inputs, trigger): (Inputs, Trigger),
+        catalog: CatalogCell<'w>,
+    ) -> Project<'w> {
+        Project { world, code, inputs, trigger, catalog, configs: OnceCell::new() }
     }
 
-    fn loading(world: &'w World, code: Built<'w>, inputs: Inputs, packs: Packs) -> Project<'w> {
-        Project::of(world, code, inputs, CatalogCell::Load(packs, Box::default()))
+    fn loading(world: &'w World, code: Built<'w>, at: (Inputs, Trigger), packs: Packs) -> Project<'w> {
+        Project::of(world, code, at, CatalogCell::Load(packs, Box::default()))
     }
 
-    /// A command's level: at project level the repository of the working directory (11.36; git installed, 12.7),
-    /// at user level the bundled packs alone.
-    pub fn command(world: &'w World, code: Built<'w>, level: Level) -> Result<Project<'w>, ProjectError> {
-        Ok(Project::loading(world, code, Inputs::command(world, level)?, Packs::Level(BundledChecks::Trusted)))
+    /// A command's level, under the trigger it runs under (08.69): at project level the repository of the working
+    /// directory (11.36; git installed, 12.7), at user level the bundled packs alone.
+    pub fn command(
+        world: &'w World,
+        code: Built<'w>,
+        level: Level,
+        trigger: Trigger,
+    ) -> Result<Project<'w>, ProjectError> {
+        let inputs = Inputs::command(world, level)?;
+        Ok(Project::loading(world, code, (inputs, trigger), Packs::Level(BundledChecks::Trusted)))
     }
 
     /// A pack tool's (`forge pack validate | test | dump`, `forge internal`): the repository's packs inside one, the
-    /// bundled packs alone outside. `checked`: the bundled files are checked as the project's are (the pack tools
-    /// that report load issues); otherwise they are trusted (02.57).
+    /// bundled packs alone outside, under `full-report` (08.69: `forge pack test`). `checked`: the bundled files are
+    /// checked as the project's are (the pack tools that report load issues); otherwise they are trusted (02.57).
     pub fn pack_tool(world: &'w World, code: Built<'w>, checked: bool) -> Result<Project<'w>, ProjectError> {
         let checks = if checked { BundledChecks::Full } else { BundledChecks::Trusted };
-        Ok(Project::loading(world, code, Inputs::pack_tool(world)?, Packs::Level(checks)))
+        Ok(Project::loading(world, code, (Inputs::pack_tool(world)?, PACK_TOOL), Packs::Level(checks)))
     }
 
     /// `<dir>` as a packs directory beside the bundled packs (`forge pack validate <dir>`, 02.59).
     pub fn packs_dir(world: &'w World, code: Built<'w>, dir: &Path) -> Project<'w> {
-        Project::loading(world, code, Inputs::none(), Packs::Dir(dir.to_path_buf()))
+        Project::loading(world, code, (Inputs::none(), PACK_TOOL), Packs::Dir(dir.to_path_buf()))
     }
 
     /// A hook's: the level of its call, with the repository its scope resolved at project level (09 "Project of a
-    /// call").
-    pub fn hook(world: &'w World, code: Built<'w>, level: Level, repository: Option<(&Path, &RepoId)>) -> Project<'w> {
-        Project::loading(world, code, Inputs::hook(level, repository), Packs::Level(BundledChecks::Trusted))
+    /// call"), under the trigger of its event (08.69).
+    pub fn hook(
+        world: &'w World,
+        code: Built<'w>,
+        (level, trigger): (Level, Trigger),
+        repository: Option<(&Path, &RepoId)>,
+    ) -> Project<'w> {
+        let inputs = Inputs::hook(level, repository);
+        Project::loading(world, code, (inputs, trigger), Packs::Level(BundledChecks::Trusted))
     }
 
     /// A pack test case's git repository at `dir` (04.84), over the test's catalog.
@@ -97,7 +119,7 @@ impl<'w> Project<'w> {
         catalog: &'w Catalog,
         dir: &Path,
     ) -> Result<Project<'w>, ProjectError> {
-        Ok(Project::of(world, code, Inputs::case(dir, Listing::Git)?, CatalogCell::Lent(catalog)))
+        Ok(Project::of(world, code, (Inputs::case(dir, Listing::Git)?, PACK_TOOL), CatalogCell::Lent(catalog)))
     }
 
     /// A pack test case's directory at `dir` holding the files `written` and nothing else (a policy's or a
@@ -109,7 +131,8 @@ impl<'w> Project<'w> {
         dir: &Path,
         written: Vec<String>,
     ) -> Result<Project<'w>, ProjectError> {
-        Ok(Project::of(world, code, Inputs::case(dir, Listing::Written(written))?, CatalogCell::Lent(catalog)))
+        let inputs = Inputs::case(dir, Listing::Written(written))?;
+        Ok(Project::of(world, code, (inputs, PACK_TOOL), CatalogCell::Lent(catalog)))
     }
 
     /// The level.
@@ -125,6 +148,23 @@ impl<'w> Project<'w> {
     /// The repository, its root and id; `None` at user level and outside a repository.
     pub fn repository(&self) -> Option<&Repository> {
         self.inputs.repository.as_ref()
+    }
+
+    /// The level's base and the id of its state: the repository's root and id; at user level Claude Code's
+    /// configuration directory (10 "Level"); `None` outside a repository, or at user level without that directory.
+    pub fn base(&self) -> Option<(PathBuf, RepoId)> {
+        match (&self.inputs.repository, self.inputs.level) {
+            (Some(r), _) => Some((r.root.clone(), r.id.clone())),
+            (None, Level::User) => {
+                self.world.env.claude_config_dir().map(|c| (c.clone(), RepoId::of_physical_path(&c)))
+            }
+            (None, Level::Project) => None,
+        }
+    }
+
+    /// The trigger the Project was opened under (08.69).
+    pub(crate) fn trigger(&self) -> Trigger {
+        self.trigger
     }
 
     /// The packs: the bundled ones and the project's (or a packs directory), loaded once. Every load issue fails
@@ -226,10 +266,9 @@ impl<'w> Project<'w> {
     pub fn tools_same(&self, answers: &[ToolAnswer]) -> bool {
         let Some(root) = self.root() else { return true };
         self.catalog().is_ok_and(|catalog| {
-            let specs = ToolSpecs::from_catalog(catalog);
             answers.iter().all(|a| {
                 forge_core::ids::ToolId::parse(&a.tool)
-                    .is_ok_and(|t| configured(&specs, root, &t, &a.unit) == a.configured)
+                    .is_ok_and(|t| forge_tools::resolve::configured(catalog.tool(&t), root, &a.unit) == a.configured)
             })
         })
     }

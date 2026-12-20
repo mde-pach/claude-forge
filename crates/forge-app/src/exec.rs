@@ -7,19 +7,17 @@
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
-use forge_core::fs::{Mode, is_executable, write_atomic};
+use forge_core::fs::is_executable;
 use forge_core::ids::ToolId;
 use forge_core::state::StateFile;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_core::world::proc::{Colour, Invocation};
 use forge_project::{Project, Repository};
-use forge_tools::ToolTable;
 use forge_tools::launch::{Launch, Launches};
-use forge_tools::provision::NetPolicy;
 
 use crate::context::Context;
-use crate::project::{PROJECT, within};
+use crate::project::{HOT_PATH, PROJECT, within};
 
 /// Runs the agent's call of `name` (an executable of `tool`) with `args`; returns only when nothing could run it,
 /// with the exit code to end with.
@@ -40,7 +38,7 @@ pub fn exec(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> u8 {
 /// The argv Forge runs the call with, from the kept launch while it holds, else from a launch made now.
 fn launched(ctx: &Context<'_>, tool: &str, name: &str, args: &[String]) -> Option<Vec<String>> {
     let world = ctx.world;
-    let project = crate::project::project(ctx, PROJECT).ok()?;
+    let project = crate::project::project(ctx, PROJECT, HOT_PATH).ok()?;
     let Repository { root, id: repo } = project.repository()?;
     let file = StateFile::<Launches>::new(&world.home, world.home.launches(repo));
     let plan = plan_key(world, repo);
@@ -76,13 +74,13 @@ pub(crate) fn plan_key(world: &World, repo: &RepoId) -> String {
 fn make(ctx: &Context<'_>, project: &Project<'_>, tool: &str, rel: &str) -> Option<(Vec<String>, String, Launch)> {
     let id = ToolId::parse(tool).ok()?;
     within(ctx, project, PROJECT, |o| {
-        crate::check::checking(ctx, o, NetPolicy::Allowed, |c| {
+        crate::check::checking(ctx, o, |c| {
             let units = c.plan.facts().units();
             let dirs: Vec<String> = units.all().iter().map(|u| u.dir().to_owned()).collect();
             let dir = units.get(units.of_path(rel)).dir().to_owned();
             let unit = c.units.at(&dir);
-            let resolved = ToolTable::new().resolve(c.resolver, unit, &id).clone().ok()?;
-            let spec = c.resolver.specs().get(&resolved.tool)?;
+            let resolved = c.tools.resolve(unit, &id).ok()?;
+            let spec = c.tools.specs().get(&resolved.tool)?;
             let launch = Launch::of(spec, &resolved, unit);
             Some((dirs, dir, launch))
         })
@@ -92,19 +90,9 @@ fn make(ctx: &Context<'_>, project: &Project<'_>, tool: &str, rel: &str) -> Opti
 
 /// Writes the launchers of `tool` into `dir`, one per name: a script that runs `forge exec` (06.102); `dir` back.
 pub(crate) fn write_launchers(dir: &Path, forge: &Path, tool: &str, names: &[String]) -> Result<PathBuf, String> {
-    let quoted = |s: &str| format!("'{}'", s.replace('\'', r"'\''"));
     for name in names {
-        let script = format!(
-            "#!/bin/sh\n# Forge's launcher of {tool} (spec 06.102): the project's {name}, as Forge's rules run it\nexec {} exec {} {} \"$@\"\n",
-            quoted(&forge.to_string_lossy()),
-            quoted(tool),
-            quoted(name)
-        );
-        let path = dir.join(name);
-        if std::fs::read_to_string(&path).is_ok_and(|s| s == script) {
-            continue;
-        }
-        write_atomic(&path, script.as_bytes(), Mode::PrivateExecutable).map_err(|e| e.to_string())?;
+        let argv = [&*forge.to_string_lossy(), "exec", tool, name];
+        forge_core::shell::write_launcher(&dir.join(name), &argv).map_err(|e| e.to_string())?;
     }
     Ok(dir.to_path_buf())
 }

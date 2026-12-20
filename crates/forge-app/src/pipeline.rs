@@ -3,7 +3,6 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
-use std::sync::Mutex;
 
 use forge_apply::desired::{ActiveFormatter, HooksDir, Inputs, SandboxValues, Server, SettingsTarget};
 use forge_apply::setup::SetupRunner;
@@ -24,8 +23,8 @@ use forge_sdk::tools::NoTools;
 use forge_sdk::{Ports, Registry};
 use forge_tools::UnitView;
 use forge_tools::format::{Covering, Format};
-use forge_tools::ops::{OpCall, OpInputs, OpOutcome, bind};
-use forge_tools::{ToolResolver, ToolSpecs, ToolTable};
+use forge_tools::ops::{OpCall, OpInputs, bind};
+use forge_tools::{Resolutions, ToolSpecs, ToolTable};
 use serde_json::Value;
 
 use crate::context::Context;
@@ -197,8 +196,8 @@ pub(crate) fn prepare(
 pub(crate) fn coverings<'a, 'c>(
     plan: &'a Plan<'_, '_>,
     actives: &'a [ActiveFormatter<'a, 'c>],
-    table: &mut ToolTable,
-    resolver: &ToolResolver<'_>,
+    resolved: &mut Resolutions,
+    tools: &ToolTable<'_>,
     units: &FactsUnits,
 ) -> Vec<Covering<'a>> {
     let facts = plan.facts();
@@ -208,7 +207,7 @@ pub(crate) fn coverings<'a, 'c>(
             let dir = facts.units().get(f.unit).dir().to_owned();
             let unit = units.at(&dir);
             let root = unit.root().to_path_buf();
-            let tool = table.resolve(resolver, unit, &f.tool).as_ref().ok()?.clone();
+            let tool = resolved.add(tools, unit, &f.tool).as_ref().ok()?.clone();
             Some(Covering {
                 tool,
                 dir: if dir.is_empty() { root.to_path_buf() } else { root.join(&dir) },
@@ -221,15 +220,15 @@ pub(crate) fn coverings<'a, 'c>(
 
 /// The resolution of every tool an active rule's enforcement runs, in its unit, and of every tool an active
 /// capability needs, at the root.
-pub(crate) fn tool_table(plan: &Plan<'_, '_>, resolver: &ToolResolver<'_>, units: &FactsUnits) -> ToolTable {
-    let mut table = ToolTable::new();
+pub(crate) fn plan_tools(plan: &Plan<'_, '_>, tools: &ToolTable<'_>, units: &FactsUnits) -> Resolutions {
+    let mut table = Resolutions::default();
     let facts = plan.facts();
     for rule in plan.rules() {
         for ru in &rule.units {
             let dir = facts.units().get(ru.unit).dir();
             for e in &ru.enforcements {
                 for tool in e.enforcement.tools() {
-                    table.resolve(resolver, units.at(dir), tool);
+                    table.add(tools, units.at(dir), tool);
                 }
             }
         }
@@ -246,11 +245,11 @@ pub(crate) struct AppSetupRunner<'a, 'f, 'c> {
     pub(crate) opened: &'a Opened<'c>,
     /// `forge.yaml`, whose pack settings setups read.
     pub(crate) config: &'c ProjectConfig,
-    pub(crate) resolver: &'a ToolResolver<'a>,
+    /// The Project's tool table.
+    pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) units: &'a FactsUnits,
     pub(crate) world: &'a World,
     pub(crate) registry: &'a Registry,
-    pub(crate) table: Mutex<ToolTable>,
 }
 
 impl AppSetupRunner<'_, '_, '_> {
@@ -260,18 +259,11 @@ impl AppSetupRunner<'_, '_, '_> {
 
     fn run_op(&self, dir: &str, tool: &ToolId, op: &OpName, args: Vec<String>) -> Result<(), String> {
         let call = OpCall { tool: tool.clone(), op: op.clone(), args };
-        let mut table = self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner);
-        let bound = bind(&mut table, self.resolver, self.units.at(dir), &call).map_err(|r| r.to_string())?;
-        drop(table);
+        let bound = bind(self.tools, self.units.at(dir), &call).map_err(|r| r.to_string())?;
         let root = self.opened.base();
         let inputs = OpInputs { cwd: Some(root.join(dir)), unit: Some(dir.to_owned()), ..OpInputs::default() };
-        match bound.run(&self.resolver.runner(), &inputs) {
-            OpOutcome::Ran(out) if out.status.success() => Ok(()),
-            OpOutcome::Ran(out) => Err(bound.spec().failure(&out.stdout, &out.stderr)),
-            OpOutcome::Usage(u) => Err(u.to_string()),
-            OpOutcome::Failed(f) => Err(f.to_string()),
-            OpOutcome::Unserved(why) => Err(why),
-        }
+        let out = bound.run(&self.tools.runner(), &inputs).output().map_err(|note| note.text)?;
+        if out.status.success() { Ok(()) } else { Err(bound.spec().failure(&out.stdout, &out.stderr)) }
     }
 }
 
@@ -287,7 +279,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
     }
 
     fn tool_package(&self, ecosystem: &EcosystemId, tool: &ToolId) -> Option<DevPackage> {
-        let spec = self.resolver.specs().get(tool)?;
+        let spec = self.tools.specs().get(tool)?;
         let name = spec.packages.get(ecosystem)?.clone();
         let version = spec.oldest().map(|v| format!(">={v}")).unwrap_or_default();
         Some(DevPackage { name, version })
@@ -363,7 +355,7 @@ impl SetupRunner for AppSetupRunner<'_, '_, '_> {
                     .unwrap_or_default()
                     .iter()
                     .map(|t| {
-                        let spec = self.resolver.specs().get(t);
+                        let spec = self.tools.specs().get(t);
                         (t.as_str().to_owned(), spec.map(|s| forge_tools::config::places(s)).unwrap_or_default())
                     })
                     .collect(),

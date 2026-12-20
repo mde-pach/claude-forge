@@ -12,10 +12,12 @@ test = false
 doctest = false
 
 [dependencies]
+forge-check.workspace = true
 forge-core.workspace = true
 forge-model.workspace = true
 forge-packs.workspace = true
 forge-sdk.workspace = true
+forge-services.workspace = true
 forge-tools.workspace = true
 serde.workspace = true
 thiserror.workspace = true

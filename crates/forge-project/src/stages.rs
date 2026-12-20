@@ -1,18 +1,20 @@
 //! A Project's stages, in the scope [`crate::Project::with`] opens: the decisions, the repository's files, the
-//! project facts and the plan, each built at most once and only when asked.
+//! project facts and the plan, each built at most once and only when asked; and the Project's tool table.
 
 use std::cell::OnceCell;
 use std::marker::PhantomData;
-use std::path::Path;
 use std::sync::{Mutex, PoisonError};
 
+use forge_check::{Downloads, TriggerPolicy};
 use forge_core::ids::ToolId;
+use forge_core::world::env::Switch;
 use forge_core::world::git::Listed;
 use forge_model::ports::WorkTree;
 use forge_model::{Decisions, EveryToolConfigured, MemoryFile, Plan, ProjectFacts, RepoFiles, ToolConfigs};
 use forge_packs::Catalog;
 use forge_packs::model::items::Level;
-use forge_tools::ToolSpecs;
+use forge_services::types::running::Running;
+use forge_tools::{TableParts, ToolSpecs, ToolTable};
 use serde::{Deserialize, Serialize};
 
 use crate::error::ProjectError;
@@ -37,6 +39,7 @@ pub(crate) struct Cells<'s> {
     decisions: OnceCell<Result<Decisions<'s>, ProjectError>>,
     facts: OnceCell<Result<ProjectFacts<'s>, ProjectError>>,
     plan: OnceCell<Result<Plan<'s, 's>, ProjectError>>,
+    tools: OnceCell<Result<ToolTable<'s>, ProjectError>>,
     asked: Mutex<Vec<ToolAnswer>>,
 }
 
@@ -62,22 +65,15 @@ fn kept<T>(
     cell.get_or_init(make).as_ref().map_err(Clone::clone)
 }
 
-/// Whether `tool` is configured for the unit at `unit_dir` (06.20, 04.47): a tool forge-tools refuses or does not
-/// know counts as configured, so the plan places it and the run reports it.
-pub(crate) fn configured(specs: &ToolSpecs, root: &Path, tool: &ToolId, unit_dir: &str) -> bool {
-    specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, root, unit_dir))
-}
-
 /// The tool table's answers, as the plan asks them, each recorded for the hook cache's check (09.20).
-struct ToolsConfigured<'a> {
-    specs: ToolSpecs,
-    root: &'a Path,
+struct ToolsConfigured<'a, 'w> {
+    table: &'a ToolTable<'w>,
     asked: &'a Mutex<Vec<ToolAnswer>>,
 }
 
-impl ToolConfigs for ToolsConfigured<'_> {
+impl ToolConfigs for ToolsConfigured<'_, '_> {
     fn configured(&self, tool: &ToolId, unit_dir: &str) -> bool {
-        let configured = configured(&self.specs, self.root, tool, unit_dir);
+        let configured = self.table.configured(tool, unit_dir);
         let answer = ToolAnswer { tool: tool.to_string(), unit: unit_dir.to_owned(), configured };
         let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
         if !asked.contains(&answer) {
@@ -88,7 +84,7 @@ impl ToolConfigs for ToolsConfigured<'_> {
 
     fn project_configures(&self, tool: &ToolId, unit_dir: &str) -> bool {
         // what setups ask (05.68): it does not change which rules the plan holds, so nothing is recorded
-        self.specs.get(tool).is_some_and(|s| forge_tools::config::project_configures(s, self.root, unit_dir))
+        self.table.project_configures(tool, unit_dir)
     }
 }
 
@@ -162,12 +158,34 @@ impl<'s, 'e> Stages<'s, 'e> {
             let (facts, decisions, level) = (self.facts()?, self.decisions()?, self.project.level());
             Ok(match self.project.root() {
                 None => Plan::build(facts, decisions, level, &EveryToolConfigured),
-                Some(root) => {
-                    let specs = ToolSpecs::from_catalog(self.catalog()?);
-                    let tools = ToolsConfigured { specs, root, asked: &self.cells.asked };
+                Some(_) => {
+                    let tools = ToolsConfigured { table: self.tools()?, asked: &self.cells.asked };
                     Plan::build(facts, decisions, level, &tools)
                 }
             })
+        })
+    }
+
+    /// The tool table, built once in the scope (06.11; ARCHITECTURE invariant 9): every user of a tool in it (a run,
+    /// apply's analysis and setups, audits, servers, the hook, pack code) asks this one. Its downloads are the run
+    /// policy's of the trigger the Project was opened under (06.96, 08.69), and `forbidden` whatever the trigger with
+    /// `FORGE_NO_DOWNLOAD` set.
+    #[expect(clippy::disallowed_methods, reason = "the Project is the one place the tool table is built")]
+    pub fn tools(&self) -> Result<&'s ToolTable<'s>, ProjectError> {
+        kept(&self.cells.tools, || {
+            let world = self.project.world;
+            let specs = ToolSpecs::from_catalog(self.catalog()?);
+            let base = self.project.base();
+            let servers = base
+                .as_ref()
+                .map(|(root, _)| Box::new(Running::new(world, root)) as Box<dyn forge_sdk::types::Servers>);
+            let downloads = match world.env.downloads() {
+                Switch::Off => Downloads::Forbidden,
+                Switch::On => self.project.trigger().policy().downloads,
+            };
+            let (home, http, proc) = (&world.home, &world.http, &world.proc);
+            let path = world.env.path_dirs();
+            Ok(ToolTable::new(TableParts { home, http, proc, specs, base, path, servers, downloads }))
         })
     }
 

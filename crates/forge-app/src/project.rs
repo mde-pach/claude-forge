@@ -5,6 +5,7 @@ use std::path::{Path, PathBuf};
 
 use forge_apply::Bases;
 use forge_apply::desired::SettingsTarget;
+use forge_check::{Area, Trigger};
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
 use forge_project::packs::model::items::Level;
@@ -44,14 +45,22 @@ impl Target {
 /// The project level, its shared settings.
 pub(crate) const PROJECT: Target = Target::Project(SettingsTarget::Shared);
 
+/// The trigger of a command or hook that starts no run of its own and is not one a person waits for (08.69):
+/// after-edit's, the agent's hot path, where nothing is downloaded (06.96).
+pub(crate) const HOT_PATH: Trigger = Trigger::AfterEdit { area: Area::Repo };
+
+/// The trigger of `forge apply` and `forge serve` (08.69): a person waits, or a server started at session start
+/// installs what it runs on (06.96).
+pub(crate) const WAITED: Trigger = Trigger::FullReport;
+
 /// Claude Code's configuration directory: `$CLAUDE_CONFIG_DIR`, else `~/.claude` (10 "Level").
 pub fn claude_dir(world: &World) -> Result<PathBuf, AppError> {
     world.env.claude_config_dir().ok_or(AppError::NoHome)
 }
 
-/// A command's Project at `target`.
-pub(crate) fn project<'c>(ctx: &Context<'c>, target: Target) -> Result<Project<'c>, AppError> {
-    Ok(Project::command(ctx.world, ctx.inventory(), target.level())?)
+/// A command's Project at `target`, under the trigger the command runs under (08.69).
+pub(crate) fn project<'c>(ctx: &Context<'c>, target: Target, trigger: Trigger) -> Result<Project<'c>, AppError> {
+    Ok(Project::command(ctx.world, ctx.inventory(), target.level(), trigger)?)
 }
 
 /// The repository a project-level Project is in (11.36).
@@ -63,12 +72,13 @@ pub(crate) fn repository<'p>(project: &'p Project<'_>) -> Result<&'p Repository,
 /// user state's at user level (10 "Level").
 pub(crate) fn places(world: &World, target: Target, project: &Project<'_>) -> Result<(Bases, RepoId), AppError> {
     let claude = claude_dir(world)?;
+    let (base, id) = match target {
+        Target::User => project.base().ok_or(AppError::NoHome)?,
+        Target::Project(_) => project.base().ok_or(ProjectError::NotInRepository)?,
+    };
     Ok(match target {
-        Target::User => (Bases::user(claude.clone()), RepoId::of_physical_path(&claude)),
-        Target::Project(_) => {
-            let Repository { root, id } = repository(project)?;
-            (Bases::project(root.clone(), claude, world.home.machine_record(id)), id.clone())
-        }
+        Target::User => (Bases::user(base), id),
+        Target::Project(_) => (Bases::project(base, claude, world.home.machine_record(&id)), id),
     })
 }
 
@@ -114,11 +124,11 @@ pub(crate) fn within<R>(
     project.with(|stages| f(&Opened::of(ctx.world, target, *stages)?))
 }
 
-/// Opens the command's Project at `target` and hands `f` its level, opened.
+/// Opens the command's Project at `target`, under the trigger it runs under (08.69), and hands `f` its level, opened.
 pub(crate) fn opened<R>(
     ctx: &Context<'_>,
-    target: Target,
+    (target, trigger): (Target, Trigger),
     f: impl FnOnce(&Opened<'_>) -> Result<R, AppError>,
 ) -> Result<R, AppError> {
-    within(ctx, &project(ctx, target)?, target, f)
+    within(ctx, &project(ctx, target, trigger)?, target, f)
 }

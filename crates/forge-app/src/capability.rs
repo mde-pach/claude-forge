@@ -26,7 +26,7 @@ fn reach_dir(ctx: &Context<'_>, root: &Path, path: Option<&str>) -> Option<Strin
 /// `claude-forge use <name> [<path>]`: the capability's text, or the catalogue's listing, on stdout, exit 0; else
 /// `No capability named "<name>" is available here.`, exit 1, outside a project included (05.59).
 pub fn use_named(ctx: &Context<'_>, name: &str, path: Option<&str>) -> Result<Exit, AppError> {
-    let text = match crate::project::project(ctx, PROJECT) {
+    let text = match crate::project::project(ctx, PROJECT, crate::project::HOT_PATH) {
         Ok(project) => project.with(|stages| named_text(ctx, stages, name, path))?,
         Err(AppError::Project(ProjectError::NotInRepository)) => None,
         Err(e) => return Err(e),

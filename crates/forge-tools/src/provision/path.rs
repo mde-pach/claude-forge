@@ -7,7 +7,6 @@ use std::io;
 use std::path::{Path, PathBuf};
 
 use forge_core::ids::ToolId;
-use forge_packs::model::support::SourceSpec;
 
 use super::{InstallState, Provision, ProvisionError, Provisioner};
 
@@ -31,6 +30,10 @@ impl Provisioner<'_> {
         let dir = self.home.path_dir(&pin.tool);
         let fail =
             |e: io::Error| Box::new((pin.tool.clone(), Self::cache_err(pin, "cannot link its PATH directory")(e)));
+        // 06.100: anything else at the directory's path (a link, a file) is replaced by the directory.
+        if fs::symlink_metadata(&dir).is_ok_and(|m| !m.is_dir()) {
+            fs::remove_file(&dir).map_err(&fail)?;
+        }
         for name in &pin.path {
             forge_core::fs::symlink_atomic(&dir.join(name), &exe.with_file_name(name)).map_err(|e| fail(e.source))?;
         }
@@ -42,11 +45,7 @@ impl Provisioner<'_> {
     pub fn path_dirs<'a>(&self, exposed: impl IntoIterator<Item = &'a ToolId>) -> Vec<PathBuf> {
         let ids: BTreeSet<&ToolId> = exposed.into_iter().collect();
         ids.into_iter()
-            .filter(|id| {
-                self.specs.get(id).is_some_and(|s| {
-                    s.provision.is_some() && s.sources.iter().any(|src| matches!(src, SourceSpec::Pinned))
-                })
-            })
+            .filter(|id| self.specs.get(id).is_some_and(|s| s.is_pinned()))
             .map(|id| self.home.path_dir(id))
             .filter(|d| d.is_dir())
             .collect()

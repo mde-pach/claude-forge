@@ -1,8 +1,6 @@
 //! One pass over an opened level: its facts and plan, the tools of the plan, this machine's side of the desired
 //! state, the change set and the open setups. Every setup command reads its level through [`analyse`].
 
-use std::sync::Mutex;
-
 use forge_apply::Actual;
 use forge_apply::desired::formatters;
 use forge_apply::setup::{Proposer, SetupProposal, propose, propose_again};
@@ -10,15 +8,14 @@ use forge_core::ids::SetupId;
 use forge_core::ids::ToolId;
 use forge_project::model::{Decisions, Plan};
 use forge_tools::format::Formatters;
-use forge_tools::provision::NetPolicy;
-use forge_tools::{ToolResolver, ToolTable};
+use forge_tools::{Resolutions, ToolTable};
 
 use crate::check::checking;
 use crate::context::Context;
 use crate::exit::AppError;
-use crate::pipeline::{AppSetupRunner, MachineSide, Prepared, coverings, prepare, tool_table};
+use crate::pipeline::{AppSetupRunner, MachineSide, Prepared, coverings, plan_tools, prepare};
 use crate::project::{Opened, Target};
-use crate::wiring::{RegistrySandbox, ToolBase};
+use crate::wiring::RegistrySandbox;
 
 /// A level, read once.
 pub(crate) struct Analysis<'a, 'f, 'c> {
@@ -30,12 +27,10 @@ pub(crate) struct Analysis<'a, 'f, 'c> {
     pub(crate) plan: &'a Plan<'f, 'c>,
     /// The decisions the plan was built with.
     pub(crate) decisions: &'a Decisions<'c>,
-    /// The tool specs and the resolver's base.
-    pub(crate) tools: &'a ToolBase<'a>,
-    /// The resolver of this invocation.
-    pub(crate) resolver: &'a ToolResolver<'a>,
-    /// The plan's tools, resolved.
-    pub(crate) table: &'a ToolTable,
+    /// The Project's tool table.
+    pub(crate) tools: &'a ToolTable<'a>,
+    /// The plan's tools (its rules' and formatters'), resolved through the table.
+    pub(crate) table: &'a Resolutions,
     /// The desired state, the record and the change set.
     pub(crate) prepared: Prepared,
     /// The tools the project's MCP servers run on (06.99).
@@ -61,24 +56,22 @@ impl Analysis<'_, '_, '_> {
     }
 }
 
-/// Reads `opened` under the network policy `net` (through [`checking`], the one way a level is read) and hands the
-/// analysis to `f`.
+/// Reads `opened` (through [`checking`], the one way a level is read) and hands the analysis to `f`.
 pub(crate) fn analyse<'s, R>(
     ctx: &Context<'_>,
     opened: &Opened<'s>,
-    net: NetPolicy,
     f: impl FnOnce(Analysis<'_, 's, 's>) -> Result<R, AppError>,
 ) -> Result<R, AppError> {
-    checking(ctx, opened, net, |c| {
-        let (world, plan, tools, resolver, units) = (ctx.world, c.plan, c.tools, c.resolver, c.units);
-        let mut table = tool_table(plan, resolver, units);
+    checking(ctx, opened, |c| {
+        let (world, plan, tools, units) = (ctx.world, c.plan, c.tools, c.units);
+        let mut table = plan_tools(plan, tools, units);
         let actives = match opened.target {
-            Target::Project(_) => formatters(plan, &tools.specs),
+            Target::Project(_) => formatters(plan, tools.specs()),
             Target::User => Vec::new(),
         };
-        let covering = coverings(plan, &actives, &mut table, resolver, units);
-        let format = Formatters::new(&tools.specs, resolver.runner(), covering);
-        let side = MachineSide::read(ctx, opened, plan, c.servers().mcp_servers(&tools.specs))?;
+        let covering = coverings(plan, &actives, &mut table, tools, units);
+        let format = Formatters::new(tools.specs(), tools.runner(), covering);
+        let side = MachineSide::read(ctx, opened, plan, c.servers().mcp_servers(tools.specs()))?;
         let server_pins = c.servers().mcp_pins();
         let sandbox = RegistrySandbox { registry: ctx.registry, catalog: opened.stages.catalog()?, world };
         // 06.54: the release each tool resolves to at the root, so codes are written under the names it uses.
@@ -87,17 +80,16 @@ pub(crate) fn analyse<'s, R>(
             .filter(|(_, unit, _)| unit.is_empty())
             .filter_map(|(tool, _, r)| r.as_ref().ok().and_then(|t| Some((tool.clone(), t.version.clone()?))))
             .collect();
-        let inputs = side.inputs(&tools.specs, opened.target.settings(), &sandbox, &versions);
+        let inputs = side.inputs(tools.specs(), opened.target.settings(), &sandbox, &versions);
         let prepared = prepare((plan, c.decisions), opened, &inputs, &format)?;
         let runner = AppSetupRunner {
             plan,
             opened,
             config: opened.stages.project().config()?,
-            resolver,
+            tools,
             units,
             world,
             registry: ctx.registry,
-            table: Mutex::new(ToolTable::new()),
         };
         let judge = plan.judge_at_run(c.machine);
         let by = Proposer { plan, judge: &judge, runner: &runner, format: &format };
@@ -108,7 +100,6 @@ pub(crate) fn analyse<'s, R>(
             plan,
             decisions: c.decisions,
             tools,
-            resolver,
             table: &table,
             prepared,
             server_pins,

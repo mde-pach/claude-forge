@@ -22,6 +22,8 @@ disallowed-methods = [
   { path = "forge_model::ProjectFacts::gather", reason = "ask forge_project::Stages for the facts" },
   { path = "forge_model::ProjectFacts::user_level", reason = "ask forge_project::Stages for the facts" },
   { path = "forge_model::Plan::build", reason = "ask forge_project::Stages for the plan" },
+  { path = "forge_tools::ToolSpecs::from_catalog", reason = "ask forge_project::Stages for the tool table's specs" },
+  { path = "forge_tools::ToolTable::new", reason = "ask forge_project::Stages for the tool table" },
 ]
 too-many-arguments-threshold = 5
 max-fn-params-bools = 1

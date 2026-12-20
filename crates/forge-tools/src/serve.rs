@@ -10,7 +10,7 @@ use forge_core::platform::Platform;
 use forge_core::version::Version;
 pub use forge_packs::model::tool_serve::{Candidate, Names, PackageVersion};
 
-use crate::resolve::{ResolvedTool, ToolResolver, ToolTable, Unavailable};
+use crate::resolve::{ResolvedTool, ToolTable, Unavailable};
 use crate::unit::UnitView;
 
 /// How an available candidate is started.
@@ -36,10 +36,8 @@ pub enum Launchable {
 
 /// What choosing a candidate needs from the world around the unit.
 pub struct LaunchContext<'a, 'w> {
-    /// The run's tool table.
-    pub table: &'a mut ToolTable,
-    /// The resolver.
-    pub resolver: &'a ToolResolver<'w>,
+    /// The Project's tool table.
+    pub table: &'a ToolTable<'w>,
     /// The unit.
     pub unit: &'a dyn UnitView,
     /// The machine.
@@ -74,7 +72,7 @@ pub fn choose(candidates: &[Candidate], cx: &mut LaunchContext<'_, '_>) -> Resul
     let mut unavailable: Option<Unavailable> = None;
     for c in candidates {
         let found = match c {
-            Candidate::Tool { tool, file } => match cx.table.resolve(cx.resolver, cx.unit, tool).clone() {
+            Candidate::Tool { tool, file } => match cx.table.resolve(cx.unit, tool) {
                 Ok(resolved) => in_install(resolved, file.as_deref()),
                 Err(u) => {
                     unavailable.get_or_insert(u);
@@ -123,6 +121,6 @@ fn native_file(
 /// A script candidate's launch: the package's script, run by the first runtime that resolves.
 fn script_run(cx: &mut LaunchContext<'_, '_>, script: &str) -> Option<Launchable> {
     let script = first_match(cx.package_dir?, script)?;
-    let runtime = cx.runtimes.iter().find_map(|rt| cx.table.resolve(cx.resolver, cx.unit, rt).clone().ok())?;
+    let runtime = cx.runtimes.iter().find_map(|rt| cx.table.resolve(cx.unit, rt).ok())?;
     Some(Launchable::Script { runtime, script })
 }

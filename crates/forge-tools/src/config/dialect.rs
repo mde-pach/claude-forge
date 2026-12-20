@@ -699,10 +699,10 @@ fn toml_remove(t: &mut dyn TableLike, segs: &[String], value: &Value) -> bool {
     }
 }
 
-/// Whether a module's line imports (or requires) `path`.
+/// Whether a module's line imports (or requires) `path`: the line read as the module's syntax, as
+/// [`import_paths`] reads the whole module.
 fn imports(line: &str, path: &str) -> bool {
-    let t = line.trim();
-    (t.starts_with("import ") || t.contains("require(")) && t.contains(path.trim_start_matches("./"))
+    import_paths(line).iter().any(|p| same_path(p, path))
 }
 
 /// The texts a module may have been before the dialect added its import and spread: each way of taking the import

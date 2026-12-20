@@ -54,7 +54,7 @@ impl One<'_> {
             reader: placeholders,
             stdin: None,
             cwd: Some(cwd.clone()),
-            timeout: Some(self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now()))),
+            timeout: self.timeout.min(exec.deadline.saturating_duration_since(std::time::Instant::now())),
             unit: Some(job.unit.dir.clone()),
             overlay: exec.overlay.map(<[_]>::to_vec),
             copies: mirror.as_ref().map(|(_, c)| c.clone()),

@@ -1,13 +1,10 @@
-//! The tools a run's actions use: one port over forge-tools' resolver and the run's tool table, so executors bind
-//! operations and resolve tools without knowing how the table is kept (06.11; the table is per process and never stored).
-
-use std::path::Path;
-use std::sync::Mutex;
+//! The tools a run's actions use: one port over the Project's tool table, so executors bind operations and resolve
+//! tools without knowing how the table is kept (06.11: one resolution per (tool, unit) per process, never stored).
 
 use forge_core::ids::ToolId;
 use forge_packs::model::support::Tool;
 use forge_tools::runner::ToolRunner;
-use forge_tools::{BoundOp, OpCall, Refusal, Resolution, ToolResolver, ToolSpecs, ToolTable, UnitView};
+use forge_tools::{BoundOp, OpCall, Refusal, Resolution, ToolSpecs, ToolTable, UnitView};
 
 /// What a run asks of the tools.
 pub trait Tools: Sync {
@@ -26,10 +23,6 @@ pub trait Tools: Sync {
     /// Every tool's spec.
     fn specs(&self) -> &ToolSpecs;
 
-    /// Whether `tool` is configured in the unit at `unit` (06.56): a `tool` enforcement is in effect only there,
-    /// and a stand-in only where it is not (04.42, 04.47).
-    fn configured(&self, unit: &str, tool: &ToolId) -> bool;
-
     /// Every unit's environment, each once (03.66).
     fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord>;
 }
@@ -44,45 +37,34 @@ pub trait UnitViews: Sync {
     fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord>;
 }
 
-/// The port over a resolver and the run's tool table.
+/// The port over the Project's tool table and the repository's units.
 pub struct ToolBench<'w> {
-    resolver: &'w ToolResolver<'w>,
+    table: &'w ToolTable<'w>,
     runner: ToolRunner<'w>,
     units: &'w dyn UnitViews,
-    root: &'w Path,
-    table: Mutex<ToolTable>,
 }
 
 impl std::fmt::Debug for ToolBench<'_> {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        f.debug_struct("ToolBench").field("root", &self.root).finish_non_exhaustive()
+        f.debug_struct("ToolBench").field("table", self.table).finish_non_exhaustive()
     }
 }
 
 impl<'w> ToolBench<'w> {
-    /// A bench over `resolver` (built under the run policy's download cell) and the repository's units, running
-    /// tools through `runner` (the resolver's, or it asking no server).
-    pub fn new(
-        resolver: &'w ToolResolver<'w>,
-        runner: ToolRunner<'w>,
-        units: &'w dyn UnitViews,
-        root: &'w Path,
-    ) -> ToolBench<'w> {
-        ToolBench { resolver, runner, units, root, table: Mutex::new(ToolTable::new()) }
-    }
-
-    fn table(&self) -> std::sync::MutexGuard<'_, ToolTable> {
-        self.table.lock().unwrap_or_else(std::sync::PoisonError::into_inner)
+    /// A bench over `table` (under the downloads of the invocation's trigger) and the repository's units, running
+    /// tools through `runner` (the table's, or it asking no server).
+    pub fn new(table: &'w ToolTable<'w>, runner: ToolRunner<'w>, units: &'w dyn UnitViews) -> ToolBench<'w> {
+        ToolBench { table, runner, units }
     }
 }
 
 impl Tools for ToolBench<'_> {
     fn bind(&self, unit: &str, call: &OpCall) -> Result<BoundOp, Refusal> {
-        forge_tools::bind(&mut self.table(), self.resolver, self.units.unit(unit), call)
+        forge_tools::bind(self.table, self.units.unit(unit), call)
     }
 
     fn resolve(&self, unit: &str, tool: &ToolId) -> Resolution {
-        self.table().resolve(self.resolver, self.units.unit(unit), tool).clone()
+        self.table.resolve(self.units.unit(unit), tool)
     }
 
     fn environments(&self) -> Vec<forge_tools::unit::EnvironmentRecord> {
@@ -94,14 +76,10 @@ impl Tools for ToolBench<'_> {
     }
 
     fn spec(&self, tool: &ToolId) -> Option<&Tool> {
-        self.resolver.specs().get(tool).map(AsRef::as_ref)
+        self.table.specs().get(tool).map(AsRef::as_ref)
     }
 
     fn specs(&self) -> &ToolSpecs {
-        self.resolver.specs()
-    }
-
-    fn configured(&self, unit: &str, tool: &ToolId) -> bool {
-        self.spec(tool).is_some_and(|s| forge_tools::config::configured(s, self.root, unit))
+        self.table.specs()
     }
 }
