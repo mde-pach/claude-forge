@@ -1,5 +1,6 @@
 //! `rules/<name>.yaml` (spec 04 Formats).
 
+use forge_core::keypath::KeyPath;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -135,7 +136,8 @@ pub(crate) struct KeysSetup {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Assert {
-    pub(crate) key: OneOrMany<String>,
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) key: OneOrMany<KeyPath>,
     pub(crate) op: Option<KeyOp>,
     pub(crate) present: Option<Presence>,
     #[schemars(length(min = 1))]
@@ -155,7 +157,8 @@ pub(crate) struct Assert {
     #[serde(rename = "if")]
     pub(crate) if_: Option<KeyIf>,
     // operation parameters
-    pub(crate) by: Option<OneOrMany<String>>,
+    #[schemars(with = "Option<OneOrMany<String>>")]
+    pub(crate) by: Option<OneOrMany<KeyPath>>,
     pub(crate) all: Option<String>,
     pub(crate) by_default: Option<Vec<String>>,
     pub(crate) value: Option<Value>,
@@ -170,7 +173,8 @@ pub(crate) struct Assert {
     pub(crate) pattern: Option<Pattern>,
     pub(crate) required: Option<True>,
     pub(crate) of: Option<KeyRef>,
-    pub(crate) with: Option<OneOrMany<String>>,
+    #[schemars(with = "Option<OneOrMany<String>>")]
+    pub(crate) with: Option<OneOrMany<KeyPath>>,
     pub(crate) set: Option<KeySet>,
     pub(crate) values: Option<Vec<String>>,
 }
@@ -179,7 +183,8 @@ pub(crate) struct Assert {
 #[serde(deny_unknown_fields)]
 pub(crate) struct KeyRef {
     pub(crate) file: String,
-    pub(crate) key: OneOrMany<String>,
+    #[schemars(with = "OneOrMany<String>")]
+    pub(crate) key: OneOrMany<KeyPath>,
 }
 
 #[derive(Debug, Clone, Deserialize, JsonSchema)]

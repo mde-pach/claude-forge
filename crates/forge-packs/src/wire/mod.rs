@@ -33,11 +33,22 @@ use crate::issues::{FileRef, Issues};
 use crate::source::TreeFile;
 
 /// One value or a list of them.
-#[derive(Debug, Clone, Deserialize, JsonSchema)]
+#[derive(Debug, Clone, JsonSchema)]
 #[serde(untagged)]
 pub(crate) enum OneOrMany<T> {
     One(T),
     Many(Vec<T>),
+}
+
+// A list is the many, anything else the one, each read with its own error (an untagged enum would lose it).
+impl<'de, T: DeserializeOwned> Deserialize<'de> for OneOrMany<T> {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<OneOrMany<T>, D::Error> {
+        let read = match Value::deserialize(d)? {
+            Value::Array(items) => items.into_iter().map(T::deserialize).collect::<Result<_, _>>().map(OneOrMany::Many),
+            one => T::deserialize(one).map(OneOrMany::One),
+        };
+        read.map_err(serde::de::Error::custom)
+    }
 }
 
 impl<T> OneOrMany<T> {
@@ -51,7 +62,7 @@ impl<T> OneOrMany<T> {
 
 /// A field written as one value or a list, read as the list (`#[serde(default, deserialize_with = "one_or_many")]`
 /// with `#[schemars(with = "Option<OneOrMany<T>>")]`).
-pub(crate) fn one_or_many<'de, D: Deserializer<'de>, T: Deserialize<'de>>(d: D) -> Result<Vec<T>, D::Error> {
+pub(crate) fn one_or_many<'de, D: Deserializer<'de>, T: DeserializeOwned>(d: D) -> Result<Vec<T>, D::Error> {
     OneOrMany::deserialize(d).map(OneOrMany::into_vec)
 }
 

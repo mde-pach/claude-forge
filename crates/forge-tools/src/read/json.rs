@@ -5,7 +5,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::keypath::KeyPath;
-pub use forge_packs::model::tool_reader::{FieldSpec, JsonRead, Lookup, Source};
+pub use forge_packs::model::tool_reader::{FieldPath, FieldSpec, JsonRead, Lookup, Source};
 use serde_json::Value;
 
 /// One item's fields: each a text; a list field's values also kept apart.
@@ -18,8 +18,8 @@ pub struct Item {
 }
 
 /// The values `path` gives from `v`.
-pub fn values(v: &Value, path: &str) -> Vec<Value> {
-    KeyPath::parse(path).map(|p| p.matches(v).into_iter().map(|m| m.value).collect()).unwrap_or_default()
+pub fn values(v: &Value, path: &KeyPath) -> Vec<Value> {
+    path.matches(v).into_iter().map(|m| m.value).collect()
 }
 
 /// A scalar's text; `None` for null, a list or an object.
@@ -33,31 +33,29 @@ pub fn text(v: &Value) -> Option<String> {
 }
 
 /// Whether `doc` has the shape of `items`: its first segment holds (`*`: the document is a list or an object).
-fn holds(doc: &Value, items: &str) -> bool {
-    match items.split('.').next().unwrap_or("") {
-        "" | "." => true,
-        "*" => doc.is_array() || doc.is_object(),
-        first => !values(doc, first).is_empty(),
+fn holds(doc: &Value, items: &KeyPath) -> bool {
+    match items.split_at(1) {
+        None => !values(doc, items).is_empty(),
+        Some((first, _)) if first.to_string() == "*" => doc.is_array() || doc.is_object(),
+        Some((first, _)) => !values(doc, &first).is_empty(),
     }
 }
 
 /// `items` split where the item's holder is: the longest leading part of the path whose values in `doc` are not
-/// lists, and the rest (ESLint's `*.messages.*`: each file's result, then `messages.*`).
-fn split_holder<'p>(doc: &Value, items: &'p str) -> (&'p str, &'p str) {
-    let mut at = items.len();
-    while let Some(i) = items[..at].rfind('.') {
-        let outer = &items[..i];
-        if values(doc, outer).iter().all(|v| !v.is_array()) {
-            return (outer, &items[i + 1..]);
-        }
-        at = i;
-    }
-    ("", items)
+/// lists, and the rest (ESLint's `*.messages.*`: each file's result, then `messages.*`); the whole document holds
+/// the items of a path of several alternatives.
+fn split_holder(doc: &Value, items: &KeyPath) -> (KeyPath, KeyPath) {
+    let depth = items.depth().unwrap_or_default();
+    (1..depth)
+        .rev()
+        .filter_map(|n| items.split_at(n))
+        .find(|(outer, _)| values(doc, outer).iter().all(|v| !v.is_array()))
+        .unwrap_or_else(|| (KeyPath::default(), items.clone()))
 }
 
 /// The first JSON document of `output` that has the shape of `items`: tried at the first `[` or `{`, and at each
 /// line that begins with one.
-pub fn document(output: &str, items: &str) -> Result<Value, String> {
+pub fn document(output: &str, items: &KeyPath) -> Result<Value, String> {
     // the line starts are found only when the first start does not hold the document
     let first = output.find(['[', '{']);
     let lines = output.split_inclusive('\n').scan(0, |at, l| {
@@ -96,8 +94,8 @@ pub fn items(
     let mut out = Vec::new();
     // each item with the value holding it (its path's last segment taken from there): `^<path>` fields read it
     let (outer_path, last) = split_holder(doc, &spec.items);
-    for outer in &values(doc, outer_path) {
-        for v in &values(outer, last) {
+    for outer in &values(doc, &outer_path) {
+        for v in &values(outer, &last) {
             let mut item = Item::default();
             for (name, f) in &spec.fields {
                 ctx.field((v, outer), name, f, &mut item);
@@ -147,9 +145,9 @@ impl Reading<'_> {
                 entry.and_then(|e| e.get(&l.take).and_then(text)).into_iter().collect()
             }
             Source::At(paths) => {
-                let at = |p: &String| -> Vec<String> {
-                    let (from, p) = p.strip_prefix('^').map_or((v, p.as_str()), |rest| (outer, rest));
-                    values(from, p).iter().filter_map(text).map(|t| (self.clean)(&t)).collect()
+                let at = |p: &FieldPath| -> Vec<String> {
+                    let from = if p.in_holder { outer } else { v };
+                    values(from, &p.path).iter().filter_map(text).map(|t| (self.clean)(&t)).collect()
                 };
                 paths.iter().map(at).find(|vals| !vals.is_empty()).unwrap_or_default()
             }

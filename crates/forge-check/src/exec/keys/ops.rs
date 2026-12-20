@@ -19,21 +19,20 @@ pub(crate) use self::requirements::{at_least, contains_any, in_set, presence, se
 pub(crate) use self::values::{Way, loosened, switched, unchanged};
 pub(crate) use self::versions::{same_major, satisfies, version_at_least};
 
-/// An assertion ready to judge: its key paths (as written, and parsed), its message and how it reads entries.
+/// An assertion ready to judge: its key paths, its message and how it reads entries.
 #[derive(Debug, Clone)]
 pub(crate) struct Assertion<'k> {
     /// The assertion as the rule gives it.
     pub(crate) k: &'k KeyAssert,
-    pub(crate) keys: &'k [String],
-    pub(crate) paths: Vec<KeyPath>,
+    pub(crate) keys: &'k [KeyPath],
     pub(crate) says: &'k str,
     pub(crate) e: &'k EntryRead,
 }
 
 impl Assertion<'_> {
     /// The first key path's first alternative, as findings name an unset key.
-    fn first_key(&self) -> String {
-        self.keys.first().and_then(|k| k.split('|').next()).unwrap_or("").to_owned()
+    fn first_key(&self) -> KeyPath {
+        self.keys.first().map(KeyPath::first).unwrap_or_default()
     }
 }
 
@@ -64,15 +63,17 @@ pub(crate) struct Hit {
 impl Hit {
     pub(crate) fn of(m: &Match, l: &Loaded) -> Hit {
         let mut h = Hit { caps: m.caps.clone(), ..Hit::default() };
-        h.vars.insert("key".into(), format!("{}{}", l.table, m.keys.join(".")));
+        h.vars.insert("key".into(), format!("{}{}", l.table, m.path()));
         h.at = m.keys.iter().rev().map(|k| (k.clone(), false)).collect();
         h
     }
 
-    fn named(l: &Loaded, key: &str) -> Hit {
+    fn named(l: &Loaded, key: &KeyPath) -> Hit {
         let mut h = Hit::default();
         h.vars.insert("key".into(), format!("{}{key}", l.table));
-        h.at = vec![(key.rsplit('.').next().unwrap_or(key).to_owned(), false)];
+        // its last segment, when that names a key, finds its line
+        let last = key.depth().and_then(|n| key.split_at(n.checked_sub(1)?)).and_then(|(_, last)| last.literal());
+        h.at = last.iter().flat_map(|s| s.segments()).map(|n| (n.clone(), false)).collect();
         h
     }
 
@@ -94,10 +95,6 @@ impl Hit {
 /// it read (a finding about two files is placed in the one the change touched).
 pub(crate) type Failing = (String, Hit, Option<String>);
 
-fn paths(keys: &[String]) -> Vec<KeyPath> {
-    keys.iter().filter_map(|k| KeyPath::parse(k).ok()).collect()
-}
-
 /// Every match of `ps` in `doc`, with its path's index.
 fn all_matches(ps: &[KeyPath], doc: &Value) -> Vec<(usize, Match)> {
     ps.iter().enumerate().flat_map(|(i, p)| p.matches(doc).into_iter().map(move |m| (i, m))).collect()
@@ -116,10 +113,10 @@ type Pair = (Option<Match>, Option<Match>);
 
 fn pairs(a: &Assertion<'_>, b: &Value, n: &Value) -> Vec<Pair> {
     let mut out: Vec<(usize, Vec<String>, Pair)> = Vec::new();
-    for (i, m) in all_matches(&a.paths, b) {
+    for (i, m) in all_matches(a.keys, b) {
         out.push((i, m.caps.clone(), (Some(m), None)));
     }
-    for (i, m) in all_matches(&a.paths, n) {
+    for (i, m) in all_matches(a.keys, n) {
         match out.iter_mut().find(|(j, c, p)| *j == i && *c == m.caps && p.1.is_none()) {
             Some(x) => x.2.1 = Some(m),
             None => out.push((i, m.caps.clone(), (None, Some(m)))),
@@ -130,10 +127,7 @@ fn pairs(a: &Assertion<'_>, b: &Value, n: &Value) -> Vec<Pair> {
 
 /// Whether the document's key has one of `any` (`if`).
 pub(crate) fn has_any(c: &KeyIf, doc: &Value) -> bool {
-    let Ok(p) = KeyPath::parse(&c.key) else {
-        return false;
-    };
-    p.matches(doc).iter().any(|m| {
+    c.key.matches(doc).iter().any(|m| {
         let items: Vec<String> = match &m.value {
             Value::Array(a) => a.iter().map(text).collect(),
             Value::Object(o) => o.keys().cloned().collect(),
@@ -145,18 +139,22 @@ pub(crate) fn has_any(c: &KeyIf, doc: &Value) -> bool {
 
 // ---------------------------------------------------------------- messages
 
+/// The entry a finding is about, and the key paths its message's `{entry.<path>}` placeholders read (parsed at
+/// load).
+pub(crate) type EntryOf<'a> = (Option<&'a Value>, &'a BTreeMap<String, KeyPath>);
+
 /// `says` with its placeholders filled: the variables, `{1}`… (the wildcards' matches) and `{entry.<path>}` (a key
 /// of the entry, its texts joined by spaces); an unknown placeholder stays as written.
-pub(crate) fn render(says: &str, vars: &BTreeMap<String, String>, caps: &[String], entry: Option<&Value>) -> String {
+pub(crate) fn render(says: &str, vars: &BTreeMap<String, String>, caps: &[String], entry: EntryOf<'_>) -> String {
     forge_core::template::render(says, |n| fill(n, vars, caps, entry))
 }
 
-fn fill(name: &str, vars: &BTreeMap<String, String>, caps: &[String], entry: Option<&Value>) -> Option<String> {
+fn fill(name: &str, vars: &BTreeMap<String, String>, caps: &[String], (entry, paths): EntryOf<'_>) -> Option<String> {
     if let Ok(i) = name.parse::<usize>() {
         return Some(caps.get(i.wrapping_sub(1)).cloned().unwrap_or_default());
     }
-    if let Some(p) = name.strip_prefix("entry.") {
-        let (Some(e), Ok(path)) = (entry, KeyPath::parse(p)) else {
+    if let Some(path) = name.strip_prefix("entry.").and_then(|p| paths.get(p)) {
+        let Some(e) = entry else {
             return Some(String::new());
         };
         let texts: Vec<String> = path

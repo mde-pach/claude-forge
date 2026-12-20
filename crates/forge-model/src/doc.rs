@@ -1,15 +1,8 @@
 //! Configuration files read as data (spec 03 `key`, roles' config sources, workspace declarations, manifests),
 //! walked by the one key-path language (`forge_core::keypath`).
 
-use forge_core::keypath::KeyPath;
 use forge_packs::model::condition::ValueKind;
 use serde_json::Value;
-
-/// The value at a key path: a wildcard path gives the list of what it reached. A key that is not a key path reaches
-/// nothing.
-pub(crate) fn navigate(doc: &Value, key: &str) -> Option<Value> {
-    KeyPath::parse(key).ok()?.value(doc)
-}
 
 /// Whether a value is of a kind (`is`).
 pub(crate) fn is_kind(v: &Value, kind: ValueKind) -> bool {

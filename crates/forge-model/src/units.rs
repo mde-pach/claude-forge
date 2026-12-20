@@ -7,7 +7,6 @@ use std::fmt;
 use forge_core::glob::{Dialect, Glob};
 use forge_packs::model::ecosystem::EcosystemIndex;
 
-use crate::doc;
 use crate::error::FactsError;
 use crate::files::{RepoFiles, join};
 use forge_packs::model::workspace::Members;
@@ -270,7 +269,7 @@ fn declared(members: &[Members], files: &RepoFiles, base: &str) -> Result<Option
         let Ok(value) = m.format.parse(&text) else {
             continue;
         };
-        let globs: Vec<String> = match doc::navigate(&value, &m.key) {
+        let globs: Vec<String> = match m.key.value(&value) {
             Some(serde_json::Value::Array(a)) => a.iter().filter_map(|v| v.as_str().map(str::to_owned)).collect(),
             _ => m.default.clone().unwrap_or_default(),
         };

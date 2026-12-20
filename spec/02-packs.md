@@ -105,7 +105,8 @@
 - **02.52** Each load issue is printed as `<file>: <JSON pointer>: <message>`, with the file shown as `packs/…` for a bundled file and as its repository path for a project file.
 - **02.53** A command that loads packs and finds a load issue does nothing else and exits 2 (chapter 11), except `forge pack validate` (02.58).
 - **02.54** A reference to an unknown pack, rule, policy, role, fact, fact value, ecosystem, language, tool, command model, code entry or data name is rejected.
-- **02.55** A regular expression that does not compile, or a version range that does not parse, is rejected.
+- **02.55** A regular expression that does not compile, a version range or a key path (chapter 04 Formats) that does
+  not parse, or a JSON pointer that is not one (RFC 6901), is rejected.
 - **02.68** A marker field (a field whose only value is `true`, such as `prose`, `stand_in`, `on_file`) is
   written `true` or left out; absent means not marked, and `false` is rejected.
 - **02.56** A pack's `settings` is one Shape: it validates the pack's section of `forge.yaml`'s `settings`, keyed by the pack's id (07.35); a Shape outside the subset of Formats is rejected.

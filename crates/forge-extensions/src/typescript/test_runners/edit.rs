@@ -1,6 +1,7 @@
 //! A runner's config edited to load the setup file and turn the random order on, by the config's kind: JSON (in
 //! the text, its formatting kept, then checked), TOML, or code (the keys first in the config's one object).
 
+use forge_core::keypath::Segments;
 use regex::Regex;
 use serde_json::{Value, json};
 
@@ -65,8 +66,8 @@ pub(super) fn with_runner_setup(
 }
 
 /// A key path's member in code: `a.b` with `v` is `a: { b: v }`.
-fn code_member(path: &str, value: &str) -> String {
-    let parts: Vec<&str> = path.split('.').collect();
+fn code_member(path: &Segments, value: &str) -> String {
+    let parts = path.segments();
     let mut m = value.to_owned();
     for (i, p) in parts.iter().enumerate().rev() {
         m = if i + 1 == parts.len() { format!("{p}: {m}") } else { format!("{p}: {{ {m} }}") };
@@ -101,7 +102,7 @@ fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Orde
         return None;
     }
     let at = single_end(edit.object.as_deref()?, t)?;
-    let has = |path: &str| path.split('.').any(word);
+    let has = |path: &Segments| path.segments().iter().any(|s| word(s));
     let load = load.filter(|_| !has(&edit.setup));
     let order = order.unless(has(&edit.shuffle));
     let (items, l) = members(edit, load, order)?;
@@ -111,21 +112,23 @@ fn code_runner(text: Option<&str>, edit: &Edits, load: Option<&str>, order: Orde
 fn toml_runner(text: &str, edit: &Edits, load: Option<&str>, order: Order) -> Option<RunnerEdit> {
     use toml_edit::{Array, DocumentMut, value};
     let mut doc: DocumentMut = text.parse().ok()?;
-    let t = forge_core::toml_doc::table_mut(doc.as_table_mut(), edit.table.as_deref()?.split('.'))?;
+    // a data config names each setting by one key
+    let ([setup], [shuffle]) = (edit.setup.segments(), edit.shuffle.segments()) else { return None };
+    let t = forge_core::toml_doc::table_mut(doc.as_table_mut(), edit.table.as_ref()?)?;
     if edit.skip.iter().any(|k| t.contains_key(k)) {
         return None;
     }
-    let load = load.filter(|_| !t.contains_key(&edit.setup));
-    let order = order.unless(t.contains_key(&edit.shuffle));
+    let load = load.filter(|_| !t.contains_key(setup));
+    let order = order.unless(t.contains_key(shuffle));
     if load.is_none() && order == Order::Kept {
         return None;
     }
     if let Some(s) = load {
         let a: Array = [s].into_iter().collect();
-        t.insert(&edit.setup, value(a));
+        t.insert(setup, value(a));
     }
     if order == Order::Shuffle {
-        t.insert(&edit.shuffle, value(true));
+        t.insert(shuffle, value(true));
     }
     let mut out = doc.to_string();
     if text.is_empty() {
@@ -149,7 +152,9 @@ fn json_runner(text: &str, under: Option<&str>, edit: &Edits, load: Option<&str>
     if cfg.is_some_and(|c| edit.skip.iter().any(|k| c.contains_key(k))) {
         return None;
     }
-    let (list_key, on_key) = (edit.setup.as_str(), edit.shuffle.as_str());
+    // a data config names each setting by one key
+    let ([list_key], [on_key]) = (edit.setup.segments(), edit.shuffle.segments()) else { return None };
+    let (list_key, on_key) = (list_key.as_str(), on_key.as_str());
     let list = cfg.and_then(|c| c.get(list_key));
     let load = match list {
         None => load,

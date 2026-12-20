@@ -22,8 +22,9 @@ use serde_json::Value;
 
 use crate::actual::Actual;
 use crate::artifact::{Audience, Consent, Desired, Entry, EntryForm, FileMode, OwnedFile, Runtime};
-use crate::place::{ArtifactPath, Bases, KeyPath, PathError, SettingsFile};
+use crate::place::{ArtifactPath, Bases, PathError, SettingsFile};
 pub use commit::HooksDir;
+use forge_core::keypath::Segments;
 pub use formatters::{ActiveFormatter, formatters};
 pub use tools::ToolConfigError;
 
@@ -211,7 +212,7 @@ impl Builder<'_, '_, '_, '_> {
         }
     }
 
-    fn entry(&mut self, (file, audience): (ArtifactPath, Audience), key: KeyPath, value: Value) {
+    fn entry(&mut self, (file, audience): (ArtifactPath, Audience), key: Segments, value: Value) {
         let form = if value.is_array() { EntryForm::Append } else { EntryForm::SetIfAbsent };
         match value {
             Value::Array(items) => {
@@ -250,7 +251,7 @@ impl Builder<'_, '_, '_, '_> {
         };
         self.entry(
             target,
-            KeyPath::new(["permissions", "ask"]),
+            Segments::new(["permissions", "ask"]),
             Value::Array(asks.into_iter().map(Value::String).collect()),
         );
     }
@@ -273,7 +274,7 @@ impl Builder<'_, '_, '_, '_> {
                     Decision::Deny => "deny",
                     Decision::Ask => "ask",
                 };
-                self.entry(target.clone(), KeyPath::new(["permissions", list]), one(&perm.rule));
+                self.entry(target.clone(), Segments::new(["permissions", list]), one(&perm.rule));
             }
             for s in sandbox.iter().filter(|s| s.os.is_none_or(|os| os == self.inputs.os)) {
                 self.sandbox_entry(&p.policy.id, s);
@@ -283,8 +284,7 @@ impl Builder<'_, '_, '_, '_> {
 
     /// A sandbox entry of `policy`, in this machine's settings, unless a deeper pack's policy set the scalar key.
     fn sandbox_entry(&mut self, policy: &RuleId, s: &SandboxEntry) {
-        // the pack writes the key under Claude Code's `sandbox` settings dotted
-        let key = KeyPath::new(std::iter::once("sandbox").chain(s.key.split('.')));
+        let key = Segments::new(["sandbox"]).join(&s.key);
         let value = match &s.value {
             SandboxValue::Literal(v) => v.clone(),
             SandboxValue::Found(code) => match self.inputs.sandbox.find(code) {
@@ -301,7 +301,7 @@ impl Builder<'_, '_, '_, '_> {
     fn hook_entries(&mut self) {
         let target = self.shared_target();
         for (event, group) in self.inputs.hooks {
-            self.entry(target.clone(), KeyPath::new(["hooks", event.as_str()]), Value::Array(vec![group.clone()]));
+            self.entry(target.clone(), Segments::new(["hooks", event.as_str()]), Value::Array(vec![group.clone()]));
         }
     }
 
@@ -317,7 +317,7 @@ impl Builder<'_, '_, '_, '_> {
             None
         };
         if let Some(t) = target {
-            self.entry(t, KeyPath::new(["permissions", "allow"]), one(USE_ALLOW));
+            self.entry(t, Segments::new(["permissions", "allow"]), one(USE_ALLOW));
         }
     }
 
@@ -328,10 +328,10 @@ impl Builder<'_, '_, '_, '_> {
             let name = &s.tools.server;
             if self.inputs.settings == SettingsTarget::Shared {
                 let mcp = (self.bases.settings(SettingsFile::Mcp), Audience::Shared);
-                self.entry(mcp, KeyPath::new(["mcpServers", name.as_str()]), s.entry.clone());
+                self.entry(mcp, Segments::new(["mcpServers", name.as_str()]), s.entry.clone());
             }
-            self.entry(target.clone(), KeyPath::new(["enabledMcpjsonServers"]), one(name));
-            self.entry(target.clone(), KeyPath::new(["permissions", "allow"]), one(format!("mcp__{name}")));
+            self.entry(target.clone(), Segments::new(["enabledMcpjsonServers"]), one(name));
+            self.entry(target.clone(), Segments::new(["permissions", "allow"]), one(format!("mcp__{name}")));
             for (path, content) in &s.files {
                 self.owned(ArtifactPath::base(path)?, content.clone(), Audience::Shared);
             }
@@ -341,7 +341,7 @@ impl Builder<'_, '_, '_, '_> {
             let conflicts = |plugin: &&String| s.conflicts.iter().any(|c| Some(c.as_str()) == plugin.split('@').next());
             for plugin in self.inputs.user_plugins.iter().filter(conflicts) {
                 let local = (self.bases.settings(SettingsFile::Local), Audience::Machine);
-                self.entry(local, KeyPath::new(["enabledPlugins", plugin.as_str()]), Value::Bool(false));
+                self.entry(local, Segments::new(["enabledPlugins", plugin.as_str()]), Value::Bool(false));
             }
         }
         Ok(())

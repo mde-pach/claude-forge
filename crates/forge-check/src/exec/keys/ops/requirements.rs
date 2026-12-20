@@ -72,7 +72,7 @@ pub(crate) fn at_least(a: &Assertion<'_>, p: &AtLeast, doc: &Value, l: &Loaded, 
         #[expect(clippy::cast_possible_truncation, clippy::cast_sign_loss, reason = "a whole number of seconds")]
         Some(d) => duration_seconds(d).map_or(cooldown, |s| s as u64),
     };
-    let m = all_matches(&a.paths, doc).into_iter().next();
+    let m = all_matches(a.keys, doc).into_iter().next();
     let value = m.as_ref().map(|(_, m)| m.value.clone());
     #[expect(clippy::cast_precision_loss, reason = "seconds of a duration")]
     let unit = p.unit.map(|u| u.seconds() as f64);
@@ -102,12 +102,12 @@ pub(crate) fn at_least(a: &Assertion<'_>, p: &AtLeast, doc: &Value, l: &Loaded, 
         Some((_, m)) => Hit::of(m, l),
         None => Hit::named(l, &key),
     };
-    vec![(key, h.var("value", show(value.as_ref())).var("want", want).var("duration", duration), None)]
+    vec![(key.to_string(), h.var("value", show(value.as_ref())).var("want", want).var("duration", duration), None)]
 }
 
 /// `contains-any`: a list holding none of `values`.
 pub(crate) fn contains_any(a: &Assertion<'_>, values: &[String], doc: &Value, l: &Loaded) -> Vec<Failing> {
-    let m = all_matches(&a.paths, doc).into_iter().next();
+    let m = all_matches(a.keys, doc).into_iter().next();
     let have = entries(a, m.as_ref().map(|(_, m)| &m.value));
     let norm = |s: &str| {
         if a.e.ignore_space { s.replace(' ', "") } else { s.to_owned() }
@@ -120,34 +120,33 @@ pub(crate) fn contains_any(a: &Assertion<'_>, values: &[String], doc: &Value, l:
         Some((_, m)) => Hit::of(m, l),
         None => Hit::named(l, &key),
     };
-    vec![(key, h, None)]
+    vec![(key.to_string(), h, None)]
 }
 
 /// `present: required` (a key path holding no value) and `present: forbidden` (one holding a value), 04.128.
 pub(crate) fn presence(a: &Assertion<'_>, required: bool, doc: &Value, l: &Loaded) -> Vec<Failing> {
     let found: Vec<Match> =
-        all_matches(&a.paths, doc).into_iter().map(|(_, m)| m).filter(|m| !m.value.is_null()).collect();
+        all_matches(a.keys, doc).into_iter().map(|(_, m)| m).filter(|m| !m.value.is_null()).collect();
     if required {
         if !found.is_empty() {
             return Vec::new();
         }
         let key = a.first_key();
-        return vec![(key.clone(), Hit::named(l, &key).var("value", "unset"), None)];
+        return vec![(key.to_string(), Hit::named(l, &key).var("value", "unset"), None)];
     }
-    found.iter().map(|m| (m.keys.join("."), Hit::of(m, l).var("value", show(Some(&m.value))), None)).collect()
+    found.iter().map(|m| (m.path(), Hit::of(m, l).var("value", show(Some(&m.value))), None)).collect()
 }
 
 /// The names of an `in-set` set: from the documents its sources read (in order, the first giving a name winning),
 /// each with what `{set}` says for it.
 pub(crate) fn set_names(set: &KeySet, docs: &[Value]) -> BTreeMap<String, String> {
-    let keys: Vec<(KeyPath, &str)> =
-        set.keys.iter().filter_map(|k| Some((KeyPath::parse(&k.key).ok()?, k.as_.as_str()))).collect();
+    let keys: Vec<(&KeyPath, &str)> = set.keys.iter().map(|k| (&k.key, k.as_.as_str())).collect();
     let read = docs.iter().filter(|doc| !set.unless.as_ref().is_some_and(|c| has_any(c, doc)));
     let mut out = BTreeMap::new();
     for doc in read {
         for (p, as_) in &keys {
             for m in p.matches(doc) {
-                let said = render(as_, &BTreeMap::new(), &m.caps, None);
+                let said = render(as_, &BTreeMap::new(), &m.caps, (None, &BTreeMap::new()));
                 for n in names_of(p, &m) {
                     out.entry(n).or_insert_with(|| said.clone());
                 }
@@ -174,7 +173,7 @@ fn names_of(p: &KeyPath, m: &Match) -> Vec<String> {
 pub(crate) fn in_set(a: &Assertion<'_>, doc: &Value, l: &Loaded, names: &BTreeMap<String, String>) -> Vec<Failing> {
     let allowed = a.e.allowed.as_ref();
     let mut out = Vec::new();
-    for (_, m) in all_matches(&a.paths, doc) {
+    for (_, m) in all_matches(a.keys, doc) {
         let Some(said) = m.caps.last().and_then(|n| names.get(n)) else {
             continue;
         };
@@ -182,7 +181,7 @@ pub(crate) fn in_set(a: &Assertion<'_>, doc: &Value, l: &Loaded, names: &BTreeMa
         if allowed.is_some_and(|r| r.is_match(&value)) {
             continue;
         }
-        let what = format!("{}\0{value}", m.keys.join("."));
+        let what = format!("{}\0{value}", m.path());
         out.push((what, Hit::of(&m, l).var("value", value).var("set", said.clone()), None));
     }
     out

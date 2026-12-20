@@ -81,8 +81,8 @@ impl Differ<'_> {
             .recs
             .iter()
             .find(|(_, r)| matches!(r, Recorded::Entry { key, value: v, .. } if *key == e.key && *v == value));
-        let present = match (e.form, s.doc.get(e.key.segments())) {
-            (EntryForm::Append, _) => s.doc.has_item(e.key.segments(), &e.value),
+        let present = match (e.form, s.doc.get(&e.key)) {
+            (EntryForm::Append, _) => s.doc.has_item(&e.key, &e.value),
             (EntryForm::SetIfAbsent, Some(v)) if v == e.value => true,
             (EntryForm::SetIfAbsent, Some(actual)) => {
                 let (file, key, recorded) = (s.file.clone(), e.key.clone(), e.value.clone());
@@ -102,8 +102,8 @@ impl Differ<'_> {
             out.ops.push(RecordOp::Remove(*a, r.clone()));
         }
         match e.form {
-            EntryForm::Append => s.doc.append(e.key.segments(), &e.value),
-            EntryForm::SetIfAbsent => s.doc.set_absent(e.key.segments(), &e.value),
+            EntryForm::Append => s.doc.append(&e.key, &e.value),
+            EntryForm::SetIfAbsent => s.doc.set_absent(&e.key, &e.value),
         }
         .map_err(s.err())?;
         out.edits.push(Edit::AddEntry { key: e.key.clone(), value: e.value.clone() });
@@ -127,12 +127,8 @@ impl Differ<'_> {
             return Ok(());
         }
         let v = value.value();
-        let removed = if s.doc.has_item(key.segments(), &v) {
-            s.doc.remove_item(key.segments(), &v)
-        } else {
-            s.doc.remove_value(key.segments(), &v)
-        }
-        .map_err(s.err())?;
+        let removed = if s.doc.has_item(key, &v) { s.doc.remove_item(key, &v) } else { s.doc.remove_value(key, &v) }
+            .map_err(s.err())?;
         if removed {
             out.edits.push(Edit::RemoveEntry { key: key.clone(), value: v });
             out.ops.push(RecordOp::Remove(a, r));

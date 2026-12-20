@@ -2,6 +2,7 @@
 
 use std::collections::{BTreeSet, HashSet};
 
+use forge_core::keypath::KeyPath;
 use serde_json::{Map, Value};
 
 use super::{Run, changed_named, date_of, days_half_even, line_of, parse_iso8601, table};
@@ -23,24 +24,10 @@ fn norm(n: &str) -> String {
     regex!(r"[-_.]+").replace_all(n, "-").to_lowercase()
 }
 
-/// The values at a dotted key of a document (`*`: every entry of a table).
-fn at_key<'v>(doc: &'v Map<String, Value>, key: &str) -> Vec<&'v Value> {
-    let mut parts = key.split('.');
-    let first = parts.next().unwrap_or("");
-    let mut cur: Vec<&Value> = if first == "*" { doc.values().collect() } else { doc.get(first).into_iter().collect() };
-    for part in parts {
-        cur = cur
-            .into_iter()
-            .flat_map(|x| -> Vec<&Value> {
-                match (part, x) {
-                    ("*", Value::Object(o)) => o.values().collect(),
-                    (k, Value::Object(o)) => o.get(k).into_iter().collect(),
-                    _ => Vec::new(),
-                }
-            })
-            .collect();
-    }
-    cur
+/// The values at each of `keys` in a document.
+fn at_keys(doc: &Value, keys: &[&str]) -> Vec<Value> {
+    let paths = keys.iter().map(|k| KeyPath::parse(k).expect("a key path"));
+    paths.flat_map(|p| p.matches(doc).into_iter().map(|m| m.value)).collect()
 }
 
 /// A value as a list: an array's items, a single value alone.
@@ -53,14 +40,15 @@ fn items(v: Option<&Value>) -> Vec<&Value> {
 }
 
 /// Poetry's constraint tables of a pyproject.toml.
-fn constraint_tables(doc: &Map<String, Value>) -> Vec<&Map<String, Value>> {
-    CONSTRAINT_KEYS.iter().flat_map(|k| at_key(doc, k)).filter_map(Value::as_object).collect()
+fn constraint_tables(doc: &Value) -> Vec<Map<String, Value>> {
+    at_keys(doc, CONSTRAINT_KEYS).into_iter().filter_map(|v| v.as_object().cloned()).collect()
 }
 
 /// Normalised names a private index (or a source that is not an index) serves.
-fn private(doc: &Map<String, Value>) -> HashSet<String> {
+fn private(doc: &Value) -> HashSet<String> {
     let mut out = HashSet::new();
-    let tool = table(doc, "tool");
+    let Value::Object(root) = doc else { return out };
+    let tool = table(root, "tool");
     let uv = table(tool, "uv");
     let explicit: Vec<&Value> = items(uv.get("index"))
         .into_iter()
@@ -88,7 +76,7 @@ fn private(doc: &Map<String, Value>) -> HashSet<String> {
         })
         .collect();
     for t in constraint_tables(doc) {
-        for (name, spec) in t {
+        for (name, spec) in &t {
             for s in items(Some(spec)) {
                 if let Value::Object(s) = s
                     && (s.get("source").is_some_and(|x| sources.contains(&x))
@@ -103,10 +91,11 @@ fn private(doc: &Map<String, Value>) -> HashSet<String> {
 }
 
 /// The dependency names of a pyproject.toml, sorted (a requirement naming a URL is not looked up).
-fn py_deps(doc: Option<&Map<String, Value>>) -> BTreeSet<String> {
+fn py_deps(doc: Option<&Value>) -> BTreeSet<String> {
     let Some(doc) = doc else { return BTreeSet::new() };
-    let lists = REQUIREMENT_KEYS.iter().flat_map(|k| at_key(doc, k)).flat_map(|v| items(Some(v)));
-    let mut out: BTreeSet<String> = lists.flat_map(strings).filter_map(requirement_name).collect();
+    let lists = at_keys(doc, REQUIREMENT_KEYS);
+    let mut out: BTreeSet<String> =
+        lists.iter().flat_map(|v| items(Some(v))).flat_map(strings).filter_map(requirement_name).collect();
     for t in constraint_tables(doc) {
         out.extend(t.keys().filter(|k| !NOT_PACKAGES.iter().any(|x| norm(x) == norm(k))).cloned());
     }
@@ -165,11 +154,11 @@ pub(super) fn new_deps(run: &mut Run<'_>) -> Result<(), ExtError> {
         let Some(text) = run.call.read(path)? else {
             continue;
         };
-        let Some(Value::Object(now)) = forge_core::toml_doc::parse(&text).ok() else {
+        let Ok(now) = forge_core::toml_doc::parse(&text) else {
             continue;
         };
         let base = run.call.before(path)?.and_then(|t| forge_core::toml_doc::parse(&t).ok());
-        let then: HashSet<String> = py_deps(base.as_ref().and_then(Value::as_object)).iter().map(|n| norm(n)).collect();
+        let then: HashSet<String> = py_deps(base.as_ref()).iter().map(|n| norm(n)).collect();
         let skip = private(&now);
         let added = py_deps(Some(&now)).into_iter().filter(|n| !then.contains(&norm(n)) && !skip.contains(&norm(n)));
         for name in added {

@@ -842,7 +842,7 @@
       "properties": {
         "key": {
           "type": "string",
-          "description": "A dotted key under Claude Code's `sandbox` settings.",
+          "description": "A key path under Claude Code's `sandbox` settings.",
           "pattern": "^[A-Za-z][A-Za-z0-9]*(\\.[A-Za-z][A-Za-z0-9]*)*$"
         },
         "value": true,

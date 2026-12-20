@@ -1,53 +1,51 @@
 //! What a file-editing setup step (`toml`, `json`, `yaml`, `ini`) adds to a file: only what it lacks (05.81).
 
 use forge_core::json_edit::JsonDoc;
+use forge_core::keypath::Segments;
 use forge_packs::model::items::SetupStep;
 use forge_packs::model::setup::IniEdit;
 use serde_json::{Map, Value};
-use toml_edit::{DocumentMut, Item, Table};
-
-use crate::place::KeyPath;
+use toml_edit::{DocumentMut, Item, Table, TableLike};
 
 /// Adds to a TOML table the keys it lacks, deeply (05.81).
-fn toml_add(t: &mut Table, keys: &Map<String, Value>) {
+fn toml_add(t: &mut dyn TableLike, keys: &Map<String, Value>) {
     for (k, v) in keys {
-        match (t.get_mut(k), v) {
-            (Some(Item::Table(child)), Value::Object(m)) => toml_add(child, m),
-            (Some(_), _) => {}
-            (None, Value::Object(m)) => {
+        if let (Some(child), Value::Object(m)) = (t.get_mut(k).and_then(Item::as_table_like_mut), v) {
+            toml_add(child, m);
+            continue;
+        }
+        if t.contains_key(k) {
+            continue;
+        }
+        let item = match v {
+            Value::Object(m) => {
                 let mut child = Table::new();
                 toml_add(&mut child, m);
-                t.insert(k, Item::Table(child));
+                Item::Table(child)
             }
-            (None, v) => {
-                if let Some(x) = forge_core::toml_doc::value_of(v) {
-                    t.insert(k, Item::Value(x));
-                }
-            }
-        }
+            v => match forge_core::toml_doc::value_of(v) {
+                Some(x) => Item::Value(x),
+                None => continue,
+            },
+        };
+        t.insert(k, item);
     }
 }
 
-fn toml_edit_text(text: Option<&str>, table: &[&str], keys: &Map<String, Value>) -> Option<String> {
+fn toml_edit_text(text: Option<&str>, table: &Segments, keys: &Map<String, Value>) -> Option<String> {
     let mut doc = text.unwrap_or_default().parse::<DocumentMut>().ok()?;
-    toml_add(forge_core::toml_doc::table_mut(doc.as_table_mut(), table.iter().copied())?, keys);
+    toml_add(forge_core::toml_doc::table_mut(doc.as_table_mut(), table)?, keys);
     Some(doc.to_string())
-}
-
-fn pointer_path(pointer: &str) -> KeyPath {
-    KeyPath::new(pointer.split('/').skip(1).map(|p| p.replace("~1", "/").replace("~0", "~")))
 }
 
 /// A file-editing step's edit of `before` (absent: an empty file), adding only what it lacks (05.81); `None` for a
 /// step that edits no file.
 pub(super) fn file_edit(step: &SetupStep, before: Option<&str>) -> Option<Result<String, String>> {
     let edited = match step {
-        SetupStep::Toml(e) => {
-            toml_edit_text(before, &e.table_path(), &e.keys).ok_or_else(|| "it is not TOML".to_owned())
-        }
+        SetupStep::Toml(e) => toml_edit_text(before, &e.table, &e.keys).ok_or_else(|| "it is not TOML".to_owned()),
         SetupStep::Json(e) => JsonDoc::parse(before)
             .and_then(|mut doc| {
-                doc.set_absent(pointer_path(&e.pointer).segments(), &e.value)?;
+                doc.set_absent(&e.pointer, &e.value)?;
                 Ok(doc.text().to_owned())
             })
             .map_err(|e| e.to_string()),
@@ -144,10 +142,7 @@ pub(super) fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, St
     match step {
         SetupStep::Toml(e) => {
             let doc = before.unwrap_or_default().parse::<DocumentMut>().ok();
-            let mut table = doc.as_ref().map(DocumentMut::as_table);
-            for seg in e.table_path() {
-                table = table.and_then(|t| t.get(seg)).and_then(Item::as_table);
-            }
+            let table = doc.as_ref().and_then(|d| forge_core::toml_doc::table(d.as_table(), &e.table));
             e.keys
                 .iter()
                 .filter(|(k, _)| !table.is_some_and(|t| t.contains_key(k)))
@@ -163,11 +158,11 @@ pub(super) fn lacking(step: &SetupStep, before: Option<&str>) -> Vec<(String, St
                 .collect()
         }
         SetupStep::Json(e) => {
-            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(pointer_path(&e.pointer).segments())).is_some();
+            let has = JsonDoc::parse(before).ok().and_then(|d| d.get(&e.pointer)).is_some();
             if has {
                 return Vec::new();
             }
-            vec![(e.key(), shown(&e.value))]
+            vec![(e.pointer.to_string(), shown(&e.value))]
         }
         SetupStep::Yaml(e) => {
             let key = e.key.as_str();

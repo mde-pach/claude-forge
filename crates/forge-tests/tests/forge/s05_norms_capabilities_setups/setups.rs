@@ -407,6 +407,44 @@ fn s05_81_an_edit_adds_only_what_the_file_lacks_and_keeps_its_formatting() {
         .assert_file_lacks("conf.toml", "\"low\"");
 }
 
+#[test]
+fn s05_81_an_edit_reads_its_table_as_a_key_path_and_an_inline_table_as_a_table() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").setup(
+        "conf",
+        json!({"title": "Conf", "actions": [
+            {"toml": {"file": "conf.toml", "table": "tool.\"acme.lint\"", "keys": {"extra": "added"}}, "what": "set lint"},
+            {"toml": {"file": "conf.toml", "table": "inline", "keys": {"extra": "added"}}, "what": "set inline"},
+        ]}),
+    ));
+    p.file("conf.toml", "inline = { level = \"high\" }\n").commit("init");
+
+    p.apply();
+
+    p.assert_file_has("conf.toml", "[tool.\"acme.lint\"]\nextra = \"added\"")
+        .assert_file_has("conf.toml", "extra = \"added\" }")
+        .assert_file_lacks("conf.toml", "[tool.acme.lint]")
+        .assert_file_lacks("conf.toml", "[inline]");
+}
+
+#[test]
+fn s05_81_a_json_edit_reads_its_pointer_escapes() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").setup(
+        "conf",
+        json!({"title": "Conf", "actions": [
+            {"json": {"file": "conf.json", "pointer": "/paths/src~1main", "value": "x"}, "what": "set path"},
+            {"json": {"file": "conf.json", "pointer": "/dotted/a.b", "value": "y"}, "what": "set dotted"},
+        ]}),
+    ));
+    p.file("conf.json", "{}\n").commit("init");
+
+    p.apply();
+
+    let conf: serde_json::Value = serde_json::from_str(&p.read("conf.json")).expect("JSON");
+    assert_eq!(conf, json!({"paths": {"src/main": "x"}, "dotted": {"a.b": "y"}}), "{conf}");
+}
+
 /// A Python project of pack `acme`, whose setup `add-ruff` needs ruff as a development dependency and, after it,
 /// sets `ok` in `conf.toml`; `pyproject` is the project's own.
 fn add_ruff_project(pyproject: &str) -> Project {

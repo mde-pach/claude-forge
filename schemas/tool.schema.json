@@ -1928,14 +1928,15 @@
             "string",
             "null"
           ],
-          "description": "Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups."
+          "description": "Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups.",
+          "default": null
         }
       },
       "required": [
         "code",
         "pointers"
       ],
-      "description": "Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose `{group}`\nplaceholders are the pattern's named groups)."
+      "description": "Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose segments'\n`{group}` placeholders are the pattern's named groups)."
     },
     "Applies": {
       "type": "object",

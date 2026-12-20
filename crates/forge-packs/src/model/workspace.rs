@@ -14,8 +14,9 @@ pub struct Members {
     pub file: String,
     /// How it parses.
     pub format: DataFormat,
-    /// The dotted key of the list.
-    pub key: String,
+    /// The key path of the list.
+    #[schemars(with = "String")]
+    pub key: forge_core::keypath::KeyPath,
     /// Whether its globs remove packages instead of adding them.
     #[serde(default)]
     pub exclude: bool,

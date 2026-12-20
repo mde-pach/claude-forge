@@ -5,15 +5,15 @@
 use forge_core::glob::{Dialect, Glob, Globs, Hidden};
 use forge_core::ini::{Ini, IniError};
 use forge_core::json_edit::JsonDoc;
-use forge_core::keypath::{self, KeyPath};
+use forge_core::keypath::{self, KeyPath, Segments};
 use forge_core::version::{Prerelease, Version, VersionRange, compare_dotted};
 use forge_core::{lines, template, toml_doc, yaml};
 use proptest::prelude::*;
 use rstest::rstest;
 use serde_json::{Value, json};
 
-fn keys(path: &str) -> Vec<String> {
-    path.split('.').map(str::to_owned).collect()
+fn keys(path: &str) -> Segments {
+    Segments::parse(path).expect("a key path")
 }
 
 // ----- templates -----
@@ -137,9 +137,65 @@ fn keypath_text(#[case] v: Value, #[case] want: &str) {
 #[test]
 fn keypath_inherited_takes_a_text_met_on_the_way() {
     let d = json!({"a": {"b": "all"}, "c": {"d": {"e": 1}}});
-    assert_eq!(keypath::inherited(&d, &keys("a.b.x.y")), Some(json!("all")));
-    assert_eq!(keypath::inherited(&d, &keys("c.d.e")), Some(json!(1)));
-    assert_eq!(keypath::inherited(&d, &keys("c.x")), None);
+    assert_eq!(keypath::inherited(&d, keys("a.b.x.y").segments()), Some(json!("all")));
+    assert_eq!(keypath::inherited(&d, keys("c.d.e").segments()), Some(json!(1)));
+    assert_eq!(keypath::inherited(&d, keys("c.x").segments()), None);
+}
+
+#[rstest]
+#[case::plain("tool.ruff", Some(&["tool", "ruff"][..]))]
+#[case::quoted_dot("tool.\"ruff.lint\"", Some(&["tool", "ruff.lint"][..]))]
+#[case::whole(".", Some(&[][..]))]
+#[case::empty_segment("a..b", None)]
+#[case::star("a.*", None)]
+#[case::regex("a./x/", None)]
+#[case::set("a.{b,c}", None)]
+#[case::filter("a[k=v]", None)]
+#[case::alternative("a|b", None)]
+fn segments_parse_one_key(#[case] text: &str, #[case] want: Option<&[&str]>) {
+    let got = Segments::parse(text).ok();
+    assert_eq!(
+        got.as_ref().map(Segments::segments),
+        want.map(|w| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>()).as_deref()
+    );
+}
+
+#[rstest]
+#[case::plain(&["tool", "ruff"], "tool.ruff")]
+#[case::dot(&["enabledPlugins", "a.b@x"], "enabledPlugins.\"a.b@x\"")]
+#[case::star(&["a", "*"], "a.\"*\"")]
+fn segments_display_reads_back(#[case] segs: &[&str], #[case] want: &str) {
+    let k = Segments::new(segs.iter().copied());
+    assert_eq!(k.to_string(), want);
+    assert_eq!(Segments::parse(want).expect("a key path"), k);
+}
+
+#[rstest]
+#[case::plain("/a/b", Some(&["a", "b"][..]))]
+#[case::slash("/a~1b", Some(&["a/b"][..]))]
+#[case::tilde("/a~0b~01", Some(&["a~b~1"][..]))]
+#[case::dot("/a.b", Some(&["a.b"][..]))]
+#[case::whole("", Some(&[][..]))]
+#[case::no_slash("a/b", None)]
+#[case::bad_escape("/a~2", None)]
+fn segments_from_pointer(#[case] pointer: &str, #[case] want: Option<&[&str]>) {
+    let got = Segments::from_pointer(pointer).ok();
+    assert_eq!(
+        got.as_ref().map(Segments::segments),
+        want.map(|w| w.iter().map(|s| (*s).to_owned()).collect::<Vec<_>>()).as_deref()
+    );
+    if let Some(k) = got {
+        assert_eq!(k.pointer(), pointer);
+    }
+}
+
+#[test]
+fn keypath_reads_each_item_of_a_list() {
+    let d = json!({"a": [{"b": 1}, {"b": 2}], "c": [1, 2]});
+    let at =
+        |p: &str| KeyPath::parse(p).expect("a key path").matches(&d).into_iter().map(|m| m.value).collect::<Vec<_>>();
+    assert_eq!(at("a.b"), [json!(1), json!(2)]);
+    assert_eq!(at("c.*"), [json!(1), json!(2)]);
 }
 
 // ----- globs -----
@@ -370,12 +426,24 @@ fn toml_parse_refusal_carries_a_span() {
 #[test]
 fn toml_table_mut_creates_implicit_tables_and_keeps_the_rest() {
     let mut d: toml_edit::DocumentMut = "# mine\n[project]\nname = \"a\"\n".parse().expect("TOML");
-    let t = toml_doc::table_mut(d.as_table_mut(), ["tool", "ruff"]).expect("a table");
+    let t = toml_doc::table_mut(d.as_table_mut(), &keys("tool.ruff")).expect("a table");
     t.insert("line-length", toml_edit::value(100));
     let text = d.to_string();
     assert!(text.starts_with("# mine\n[project]\nname = \"a\"\n"), "{text}");
     assert!(text.contains("[tool.ruff]\nline-length = 100") && !text.contains("[tool]\n"), "{text}");
-    assert!(toml_doc::table_mut(d.as_table_mut(), ["project", "name", "x"]).is_none());
+    assert!(toml_doc::table_mut(d.as_table_mut(), &keys("project.name.x")).is_none());
+}
+
+#[test]
+fn toml_inline_table_is_a_table() {
+    let mut d: toml_edit::DocumentMut = "project = { name = \"x\" }\n".parse().expect("TOML");
+    let name = toml_doc::table(d.as_table(), &keys("project")).and_then(|t| t.get("name")).and_then(|i| i.as_str());
+    assert_eq!(name, Some("x"));
+    let t = toml_doc::table_mut(d.as_table_mut(), &keys("project.urls")).expect("a table");
+    t.insert("home", toml_edit::value("h"));
+    let text = d.to_string();
+    assert!(toml_doc::parse(&text).is_ok(), "{text}");
+    assert_eq!(toml_doc::parse(&text).expect("TOML")["project"]["urls"]["home"], json!("h"), "{text}");
 }
 
 #[rstest]

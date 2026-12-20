@@ -10,7 +10,8 @@ use serde::{Deserialize, Serialize};
 use serde_json::Value;
 
 use crate::artifact::Audience;
-use crate::place::{ArtifactPath, Bases, KeyPath, PathError, Root, SettingsFile};
+use crate::place::{ArtifactPath, Bases, PathError, Root, SettingsFile};
+use forge_core::keypath::Segments;
 
 /// The shared record's first line.
 pub const HEADER: &str = "# Generated file: do not edit.";
@@ -76,7 +77,7 @@ pub enum Recorded {
         /// The settings file.
         file: ArtifactPath,
         /// The path in it.
-        key: KeyPath,
+        key: Segments,
         /// The item or value.
         value: RecValue,
         /// Whether Forge created the settings file.
@@ -100,7 +101,7 @@ pub enum Recorded {
         /// The tool.
         tool: String,
         /// The key.
-        key: KeyPath,
+        key: Segments,
         /// The include path or the key's value.
         value: RecValue,
         /// Whether Forge created the config.
@@ -315,13 +316,14 @@ impl Reader<'_> {
     }
 
     fn entry(&mut self, e: WireEntry, allowed: &[ArtifactPath]) -> Option<Recorded> {
-        let value = self.value(&format!("{} {}", e.file, e.path.join(".")), e.value, e.json);
+        let key = Segments::new(e.path);
+        let value = self.value(&format!("{} {key}", e.file), e.value, e.json);
         let (file, value) = (self.path(&e.file)?, value?);
         if !allowed.contains(&file) {
             self.problems.push(format!("{}: Forge writes no settings entry there", e.file));
             return None;
         }
-        Some(Recorded::Entry { file, key: KeyPath::new(e.path), value, file_created: e.file_created })
+        Some(Recorded::Entry { file, key, value, file_created: e.file_created })
     }
 
     fn block(&mut self, b: WireBlock) -> Option<Recorded> {
@@ -331,9 +333,10 @@ impl Reader<'_> {
     }
 
     fn include(&mut self, i: WireInclude) -> Option<Recorded> {
-        let value = self.value(&format!("{} {}", i.file, i.path.join(".")), i.value, i.json);
+        let key = Segments::new(i.path);
+        let value = self.value(&format!("{} {key}", i.file), i.value, i.json);
         let (file, value) = (self.path(&i.file)?, value?);
-        Some(Recorded::Include { file, tool: i.tool, key: KeyPath::new(i.path), value, created: i.created })
+        Some(Recorded::Include { file, tool: i.tool, key, value, created: i.created })
     }
 
     fn read(mut self, w: Wire) -> Result<Store, Vec<String>> {

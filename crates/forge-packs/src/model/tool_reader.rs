@@ -4,6 +4,7 @@
 
 use std::collections::BTreeMap;
 
+use forge_core::keypath::KeyPath;
 use forge_core::output::Severity;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
@@ -301,7 +302,8 @@ pub struct Skip {
 #[serde(deny_unknown_fields)]
 pub struct Lookup {
     /// The list.
-    pub list: String,
+    #[schemars(with = "String")]
+    pub list: KeyPath,
     /// The key of each element compared.
     pub by: String,
     /// The item's field it is compared with.
@@ -314,7 +316,8 @@ pub struct Lookup {
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "FieldSpec")]
 struct FieldFile {
-    at: Option<OneOrMany<String>>,
+    #[schemars(with = "Option<OneOrMany<String>>")]
+    at: Option<OneOrMany<FieldPath>>,
     join: Option<String>,
     except: Option<String>,
     quoted: Option<String>,
@@ -325,8 +328,10 @@ struct FieldFile {
 #[serde(untagged)]
 #[schemars(rename = "JsonField")]
 enum FieldForm {
-    Path(String),
-    Paths(Vec<String>),
+    #[schemars(with = "String")]
+    Path(FieldPath),
+    #[schemars(with = "Vec<String>")]
+    Paths(Vec<FieldPath>),
     Spec(FieldFile),
 }
 
@@ -334,15 +339,33 @@ enum FieldForm {
 #[serde(deny_unknown_fields)]
 #[schemars(rename = "JsonRead")]
 struct JsonReadFile {
-    items: String,
+    #[schemars(with = "String")]
+    items: KeyPath,
     fields: IndexMap<String, FieldForm>,
+}
+
+/// A field's path: a key path in the item, or with `^` in the value that holds the item.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FieldPath {
+    /// Read in the value that holds the item (`^<path>`).
+    pub in_holder: bool,
+    /// The key path.
+    pub path: KeyPath,
+}
+
+impl<'de> Deserialize<'de> for FieldPath {
+    fn deserialize<D: Deserializer<'de>>(d: D) -> Result<FieldPath, D::Error> {
+        let text = String::deserialize(d)?;
+        let (in_holder, path) = text.strip_prefix('^').map_or((false, text.as_str()), |p| (true, p));
+        Ok(FieldPath { in_holder, path: KeyPath::parse(path).map_err(serde::de::Error::custom)? })
+    }
 }
 
 /// Where a field's value comes from.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Source {
     /// The first of these paths, in the item, that gives a value.
-    At(Vec<String>),
+    At(Vec<FieldPath>),
     /// The line of the item's file that first holds this field's value in quotes.
     Quoted(String),
     /// Another list of the document.
@@ -362,17 +385,24 @@ pub struct FieldSpec {
 
 /// `json: {items, fields}` (06.76).
 #[derive(Debug, Clone, PartialEq, Eq, Deserialize, JsonSchema)]
-#[serde(from = "JsonReadFile")]
+#[serde(try_from = "JsonReadFile")]
 #[schemars(with = "JsonReadFile")]
 pub struct JsonRead {
     /// The items' path.
-    pub items: String,
+    pub items: KeyPath,
     /// The fields, in order.
     pub fields: Vec<(String, FieldSpec)>,
 }
 
-impl From<JsonReadFile> for JsonRead {
-    fn from(j: JsonReadFile) -> JsonRead {
+impl TryFrom<JsonReadFile> for JsonRead {
+    type Error = String;
+
+    fn try_from(j: JsonReadFile) -> Result<JsonRead, String> {
+        // a field read at its own name: the one key it names
+        let own = |name: &str| -> Result<FieldPath, String> {
+            let path = KeyPath::parse(&format!("\"{name}\""))?;
+            Ok(FieldPath { in_holder: false, path })
+        };
         let fields = j
             .fields
             .into_iter()
@@ -386,16 +416,16 @@ impl From<JsonReadFile> for JsonRead {
                             (Some(q), _, _) => Source::Quoted(q),
                             (None, Some(l), _) => Source::Lookup(l),
                             (None, None, Some(a)) => Source::At(a.into_vec()),
-                            (None, None, None) => Source::At(vec![name.clone()]),
+                            (None, None, None) => Source::At(vec![own(&name)?]),
                         },
                         join: f.join,
                         except: f.except,
                     },
                 };
-                (name, spec)
+                Ok((name, spec))
             })
-            .collect();
-        JsonRead { items: j.items, fields }
+            .collect::<Result<_, String>>()?;
+        Ok(JsonRead { items: j.items, fields })
     }
 }
 

@@ -244,8 +244,9 @@ pub struct ResolvedTool {
 pub struct ConfigPlace {
     /// The file name, relative to the directory searched.
     pub file: String,
-    /// The table of a shared TOML or JSON file (a dotted key path).
-    pub table: Option<String>,
+    /// The table of a shared TOML or JSON file (a key path).
+    #[schemars(with = "Option<String>")]
+    pub table: Option<forge_core::keypath::Segments>,
     /// The INI section of a shared file.
     pub section: Option<String>,
     /// Whether the file is the tool's even without its table or section.
@@ -267,7 +268,7 @@ impl ConfigPlace {
             } else {
                 serde_json::from_str(text).ok()?
             };
-            table.split('.').try_fold(&doc, |v, k| v.get(k)).filter(|v| v.is_object()).cloned()
+            table.get(&doc).filter(|v| v.is_object()).cloned()
         } else {
             Some(Value::String(text.to_owned()))
         }

@@ -316,8 +316,9 @@ pub struct FileSet {
     pub added: Option<True>,
     /// Deleted files count too.
     pub deleted: Option<True>,
-    /// A key of the set's first file whose value must change.
-    pub key: Option<String>,
+    /// A key path of the set's first file whose value must change.
+    #[schemars(with = "Option<String>")]
+    pub key: Option<forge_core::keypath::KeyPath>,
     /// Any of these sets.
     pub any: Option<Vec<FileSet>>,
 }

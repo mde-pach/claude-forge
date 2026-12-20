@@ -777,7 +777,7 @@
         },
         "table": {
           "type": "string",
-          "description": "The table, as a dotted path."
+          "description": "The table, as a key path."
         },
         "keys": {
           "type": "object",
@@ -802,7 +802,7 @@
         },
         "pointer": {
           "type": "string",
-          "description": "The JSON pointer."
+          "description": "The key path, written as a JSON pointer."
         },
         "value": {
           "description": "The value."

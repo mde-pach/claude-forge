@@ -190,7 +190,7 @@ impl<'a, 'c> Judge<'a, 'c> {
             };
             let found = match key.format.parse(&text) {
                 Err(e) => KeyFound::Unparsable(e),
-                Ok(v) => doc::navigate(&v, key.at.as_str()).map_or(KeyFound::Missing, KeyFound::Value),
+                Ok(v) => key.at.value(&v).map_or(KeyFound::Missing, KeyFound::Value),
             };
             let holds = match &found {
                 KeyFound::Value(v) => key.tests.iter().all(|t| key_test(t, v)),

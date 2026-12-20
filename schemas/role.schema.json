@@ -150,8 +150,7 @@
         },
         "key": {
           "$ref": "#/$defs/OneOrMany",
-          "description": "The dotted key; several: the tables found, merged in order; absent: the whole document.",
-          "default": []
+          "description": "The key path; several: the tables found, merged in order; absent: the whole document."
         },
         "steps": {
           "type": "array",
@@ -283,7 +282,7 @@
             "string",
             "null"
           ],
-          "description": "The dotted key (`*` every entry, `a|b` the first present); absent: the source's value."
+          "description": "The key path (`*` every entry, `a|b` the first present); absent: the source's value."
         },
         "from": {
           "anyOf": [
@@ -439,7 +438,7 @@
         },
         "key": {
           "type": "string",
-          "description": "The dotted key."
+          "description": "The key path."
         },
         "equals": {
           "type": "string",

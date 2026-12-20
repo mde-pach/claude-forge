@@ -170,6 +170,5 @@ impl<'a> IntoIterator for &'a Issues {
 
 /// Appends a segment to a JSON pointer, escaped (RFC 6901).
 pub(crate) fn ptr(base: &str, segment: impl fmt::Display) -> String {
-    let s = segment.to_string().replace('~', "~0").replace('/', "~1");
-    format!("{base}/{s}")
+    format!("{base}/{}", forge_core::keypath::escape(&segment.to_string()))
 }

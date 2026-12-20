@@ -4,6 +4,7 @@
 use std::collections::BTreeMap;
 
 use forge_core::glob::{Dialect, Glob};
+use forge_core::keypath::Segments;
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::Value;
@@ -108,8 +109,8 @@ impl AuditReport {
     }
 }
 
-/// Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose `{group}`
-/// placeholders are the pattern's named groups).
+/// Where a code sits in the tool's config: codes matching `code` sit at `pointers` (JSON pointers whose segments'
+/// `{group}` placeholders are the pattern's named groups).
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub struct CodeAt {
@@ -118,9 +119,13 @@ pub struct CodeAt {
     #[schemars(with = "String")]
     pub code: Pattern,
     /// The pointers, tried in order.
-    pub pointers: Vec<String>,
+    #[serde(deserialize_with = "crate::model::values::pointers")]
+    #[schemars(with = "Vec<String>")]
+    pub pointers: Vec<Segments>,
     /// Where a code it places has its options (06.146): a pointer with `{code}` and the pattern's named groups.
-    pub options: Option<String>,
+    #[serde(default, deserialize_with = "crate::model::values::some_pointer")]
+    #[schemars(with = "Option<String>")]
+    pub options: Option<Segments>,
 }
 
 /// Codes on, read from an operation's text: the lines after the line `after`, until the line `until` (both

@@ -1,6 +1,9 @@
 //! A `keys` enforcement (spec 04.49–04.55, 04.128): the configuration files it reads and its assertions, each
 //! operation with only the parameters it takes, every regular expression compiled as it is read.
 
+use std::collections::BTreeMap;
+
+use forge_core::keypath::{KeyPath, Segments};
 use forge_core::version::VersionRange;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -43,8 +46,9 @@ pub struct KeysFile {
     pub file: String,
     /// Its format; absent: the `config-formats` data's.
     pub format: Option<DataFormat>,
-    /// The table holding the settings.
-    pub table: Option<String>,
+    /// The table holding the settings, a key path (an INI file's section is its one name).
+    #[schemars(with = "Option<String>")]
+    pub table: Option<Segments>,
     /// It holds for `pick: first` without its table.
     pub always: Option<True>,
 }
@@ -154,7 +158,8 @@ impl DurationUnit {
 #[serde(deny_unknown_fields)]
 pub struct KeyIf {
     /// The key path.
-    pub key: String,
+    #[schemars(with = "String")]
+    pub key: KeyPath,
     /// The entries, one of which it includes.
     pub any: Vec<String>,
 }
@@ -179,7 +184,8 @@ pub struct KeySet {
 #[serde(deny_unknown_fields)]
 pub struct KeySetKey {
     /// The key path.
-    pub key: String,
+    #[schemars(with = "String")]
+    pub key: KeyPath,
     /// What `{set}` says.
     #[serde(rename = "as")]
     pub as_: String,
@@ -228,7 +234,7 @@ impl EntryRead {
 #[derive(Debug, Clone, Default)]
 pub struct By {
     /// The keys whose entries cover.
-    pub by: Option<Vec<String>>,
+    pub by: Option<Vec<KeyPath>>,
     /// The entry that covers everything.
     pub all: Option<String>,
 }
@@ -323,12 +329,12 @@ pub enum Requirement {
         /// The other file.
         file: String,
         /// The range's key paths.
-        key: Vec<String>,
+        key: Vec<KeyPath>,
     },
     /// Ranges on one major version.
     SameMajor {
         /// The key paths held to the key's; absent: the key's matches to each other.
-        with: Option<Vec<String>>,
+        with: Option<Vec<KeyPath>>,
     },
     /// Entries named in a set have the allowed values.
     InSet(KeySet),
@@ -347,11 +353,13 @@ pub enum KeyCheck {
 #[derive(Debug, Clone)]
 pub struct KeyAssert {
     /// The key paths, the first present one read.
-    pub keys: Vec<String>,
+    pub keys: Vec<KeyPath>,
     /// What it checks.
     pub check: KeyCheck,
     /// The finding's message.
     pub says: Template,
+    /// The key paths its `{entry.<path>}` placeholders read, by their text.
+    pub entry_paths: BTreeMap<String, KeyPath>,
     /// The one file it reads, instead of the enforcement's.
     pub file: Option<String>,
     /// A precondition on the document.
@@ -365,8 +373,17 @@ impl TryFrom<Assert> for KeyAssert {
 
     fn try_from(a: Assert) -> Result<KeyAssert, String> {
         let keys = a.key.into_vec();
-        let at = keys.first().cloned().unwrap_or_default();
+        let at = keys.first().map(ToString::to_string).unwrap_or_default();
         let fail = |why: String| format!("the assertion of {at}: {why}");
+        // `{entry.<path>}` in the message reads a key path of the entry
+        let entry_paths = crate::model::values::placeholders(a.says.as_str())
+            .into_iter()
+            .filter_map(|n| n.strip_prefix("entry."))
+            .map(|p| {
+                let path = KeyPath::parse(p).map_err(|e| fail(format!("the placeholder {{entry.{p}}}: {e}")))?;
+                Ok((p.to_owned(), path))
+            })
+            .collect::<Result<_, String>>()?;
         // Each parameter an operation takes, by name; a parameter given to another operation is refused.
         let mut given: Vec<&'static str> = Vec::new();
         let mut take = |name: &'static str, set: bool| {
@@ -473,6 +490,7 @@ impl TryFrom<Assert> for KeyAssert {
             keys,
             check,
             says: a.says,
+            entry_paths,
             file: a.file,
             if_: a.if_,
             entries: EntryRead {

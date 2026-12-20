@@ -110,6 +110,40 @@ fn s04_49_keys_assert_values_by_format() {
 }
 
 #[test]
+fn s04_49_a_quoted_segment_names_one_key_holding_a_dot() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "named",
+        keys_rule(
+            "Lint is named.",
+            json!({
+                "files": [{"file": "tool.toml", "table": "tool.\"acme.lint\"", "always": true}],
+                "assert": [{"key": "name", "present": "required", "says": "{key} is missing"},
+                           {"key": "\"a.b\"", "present": "forbidden", "says": "{key} is forbidden"}],
+            }),
+        ),
+    ));
+    p.file("tool.toml", "[tool.\"acme.lint\"]\nname = \"x\"\n\"a.b\" = 1\n\n[tool.acme.lint]\nother = 1\n");
+
+    let run = p.check();
+    assert_eq!(run.finding_messages("acme/named"), ["tool.\"acme.lint\".\"a.b\" is forbidden"], "{run:?}");
+}
+
+#[test]
+fn s04_49_a_key_path_that_does_not_parse_is_a_load_issue() {
+    let p = Project::new();
+    p.pack(&Pack::new("acme").rule(
+        "named",
+        keys_rule(
+            "Named.",
+            json!({"files": [{"file": "app.json"}], "assert": [{"key": "a..b", "present": "required", "says": "{key}"}]}),
+        ),
+    ));
+    let issue = p.assert_refused_at(".forge/packs/acme/rules/named.yaml", "");
+    assert!(issue["message"].as_str().is_some_and(|m| m.contains("a..b")), "{issue}");
+}
+
+#[test]
 fn s04_50_pick_first_asserts_only_the_first_place_that_holds() {
     let places = json!([{"file": "a.toml", "always": true}, {"file": "b.toml", "always": true}]);
     let p = Project::new();

@@ -11,8 +11,9 @@ use crate::ids::{
 use crate::issues::{FileRef, Issues, ptr};
 use crate::load::globs;
 use crate::model::condition::{Atom, Condition, DepOf, EvalTime, KeyAtom, KeyTest, Node, Plan, Run, Site};
-use crate::model::values::{DataFormat, Globs, KeyPath, Pattern, Places};
+use crate::model::values::{DataFormat, Globs, Pattern, Places};
 use crate::wire::condition as w;
+use forge_core::keypath::KeyPath;
 
 /// A fact as conditions see it.
 #[derive(Debug, Clone)]
@@ -336,5 +337,6 @@ fn key_atom(k: &w::KeyAtom, at: &At<'_>, issues: &mut Issues) -> Option<KeyAtom>
     if let Some(m) = &k.matches {
         tests.push(KeyTest::ItemMatches(pattern(m, &at.sub("matches"), issues)?));
     }
-    Some(KeyAtom { file, format, at: KeyPath::new(k.at.clone()), tests, places: Places::new(k.places.as_ref()) })
+    let key = KeyPath::parse(&k.at).map_err(|e| issues.error(at.file, ptr(&at.pointer, "at"), e)).ok()?;
+    Some(KeyAtom { file, format, at: key, tests, places: Places::new(k.places.as_ref()) })
 }

@@ -14,6 +14,7 @@ mod tree;
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::keypath::Segments;
 use forge_core::output::{Finding, Location, Note, NoteSubject, Severity};
 use forge_packs::model::items::SetupStep;
 use forge_packs::model::keys::{KeyAssert, KeyCheck, Keys, Pick};
@@ -24,8 +25,7 @@ use self::doc::locate;
 use self::ops::{Assertion, Hit, Loaded};
 use self::tree::{Place, Side, Tree, holds};
 use super::{Done, Exec, Job};
-use crate::outcome::{Candidate, Ran, RuleRun, Skip};
-use forge_core::keypath::KeyPath;
+use crate::outcome::{Candidate, Ran, RuleRun};
 
 /// Forge's release cooldown (`at_least: cooldown`): a version published less than this long ago is not resolved.
 const COOLDOWN_SECONDS: u64 = 3 * 86_400;
@@ -52,22 +52,15 @@ struct Eval<'t> {
     keys: &'t Keys,
     severity: Severity,
     /// The setup action's value of each key it writes (`{setup}`, a `version-at-least` without `version`).
-    setup: BTreeMap<String, String>,
+    setup: BTreeMap<Segments, String>,
     out: Out,
 }
 
 /// Runs a `keys` enforcement.
 pub(crate) fn run(exec: &Exec<'_>, job: &Job<'_>, keys: &Keys) -> Done {
     let all_places = places_of(exec, keys);
-    let mut asserted = Vec::new();
-    for k in &keys.asserts {
-        let parsed: Result<Vec<KeyPath>, String> = k.keys.iter().map(|s| KeyPath::parse(s)).collect();
-        let paths = match parsed {
-            Ok(p) => p,
-            Err(e) => return Done::skipped(Skip::DoesNotCompile(e)),
-        };
-        asserted.push(Assertion { k, keys: &k.keys, paths, says: k.says.as_str(), e: &k.entries });
-    }
+    let asserted: Vec<Assertion<'_>> =
+        keys.asserts.iter().map(|k| Assertion { k, keys: &k.keys, says: k.says.as_str(), e: &k.entries }).collect();
     let formats = exec.catalog.engine().config_formats.clone();
     let tree = Tree { exec, job, formats };
     // a file another `keys` enforcement of the rule reads before this one says it cannot be parsed there
@@ -142,8 +135,8 @@ fn config_places(exec: &Exec<'_>, tool: &forge_core::ids::ToolId, pick: Pick) ->
             format: None,
             table: match &l.within {
                 Within::File => None,
-                Within::Table(t) => Some(t.join(".")),
-                Within::Section(s) => Some(s.clone()),
+                Within::Table(t) => Some(t.clone()),
+                Within::Section(s) => Some(Segments::new([s])),
             },
             always: l.always || l.ends_search,
         })
@@ -151,7 +144,7 @@ fn config_places(exec: &Exec<'_>, tool: &forge_core::ids::ToolId, pick: Pick) ->
 }
 
 /// The setup action's value of each key its edit writes (04.54), as written in the setup.
-fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<String, String> {
+fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<Segments, String> {
     let Some((setup, action)) = &keys.setup else {
         return BTreeMap::new();
     };
@@ -168,9 +161,9 @@ fn setup_values(exec: &Exec<'_>, keys: &Keys) -> BTreeMap<String, String> {
         other => other.to_string(),
     };
     match step {
-        SetupStep::Toml(e) => e.keys.iter().map(|(k, v)| (k.clone(), as_text(v))).collect(),
-        SetupStep::Ini(e) => e.keys.iter().map(|(k, v)| (k.clone(), v.clone())).collect(),
-        SetupStep::Json(e) => BTreeMap::from([(e.key(), as_text(&e.value))]),
+        SetupStep::Toml(e) => e.keys.iter().map(|(k, v)| (Segments::new([k]), as_text(v))).collect(),
+        SetupStep::Ini(e) => e.keys.iter().map(|(k, v)| (Segments::new([k]), v.clone())).collect(),
+        SetupStep::Json(e) => BTreeMap::from([(e.pointer.clone(), as_text(&e.value))]),
         _ => BTreeMap::new(),
     }
 }
@@ -231,10 +224,10 @@ impl Eval<'_> {
         let mut vars = h.vars.clone();
         vars.entry("file".into()).or_insert_with(|| l.path.clone());
         vars.entry("table".into()).or_insert_with(|| l.table.clone());
-        if let Some(v) = a.keys.first().and_then(|k| self.setup.get(k.split('|').next().unwrap_or(k))) {
+        if let Some(v) = a.keys.first().and_then(|k| self.setup.get(&k.first().literal()?)) {
             vars.entry("setup".into()).or_insert_with(|| v.clone());
         }
-        let message = ops::render(a.says, &vars, &h.caps, h.entry.as_ref());
+        let message = ops::render(a.says, &vars, &h.caps, (h.entry.as_ref(), &a.k.entry_paths));
         let line = l.text.as_deref().and_then(|t| h.at.iter().find_map(|(n, item)| locate(t, l.format, n, *item)));
         let location = match line {
             Some(n) => Location::line(l.path.clone(), n),

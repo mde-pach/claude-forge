@@ -1,5 +1,6 @@
 //! The file edits of setup actions (spec 05 Formats, `actions`): the same types are the file's schema and the model.
 
+use forge_core::keypath::Segments;
 use indexmap::IndexMap;
 use schemars::JsonSchema;
 use serde::Deserialize;
@@ -13,17 +14,11 @@ use crate::model::values::Pattern;
 pub struct TomlEdit {
     /// The file, relative to the unit.
     pub file: String,
-    /// The table, as a dotted path.
-    pub table: String,
+    /// The table, as a key path.
+    #[schemars(with = "String")]
+    pub table: Segments,
     /// The keys and their values.
     pub keys: Map<String, Value>,
-}
-
-impl TomlEdit {
-    /// The table's path, segment by segment.
-    pub fn table_path(&self) -> Vec<&str> {
-        self.table.split('.').collect()
-    }
 }
 
 /// `json`: sets a value at a pointer when absent.
@@ -32,17 +27,12 @@ impl TomlEdit {
 pub struct JsonEdit {
     /// The file, relative to the unit.
     pub file: String,
-    /// The JSON pointer.
-    pub pointer: String,
+    /// The key path, written as a JSON pointer.
+    #[serde(deserialize_with = "crate::model::values::pointer")]
+    #[schemars(with = "String")]
+    pub pointer: Segments,
     /// The value.
     pub value: Value,
-}
-
-impl JsonEdit {
-    /// The pointer as a dotted key (`/a/b` is `a.b`).
-    pub fn key(&self) -> String {
-        self.pointer.trim_start_matches('/').replace('/', ".")
-    }
 }
 
 /// `yaml`: adds a key at the top level, or to each item of a top-level list (05.92).

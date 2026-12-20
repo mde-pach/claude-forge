@@ -3,6 +3,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
+use forge_core::keypath::Segments;
 use serde_json::{Map, Value};
 
 use crate::ids::{DataName, ToolId};
@@ -183,11 +184,12 @@ fn tool_settings(t: &wr::ToolEnforcement, p: &str, s: &Subject<'_>, ctx: &mut Ct
     let mut leaves = Vec::new();
     leaf_paths(settings, &mut Vec::new(), &mut leaves);
     for leaf in leaves {
-        if let Some(place) = tool.code_keys().into_iter().find(|k| leaf.starts_with(k) || k.starts_with(&leaf)) {
+        let under = |k: &Segments| leaf.starts_with(k.segments()) || k.segments().starts_with(&leaf);
+        if let Some(place) = tool.code_keys().into_iter().find(under) {
             ctx.issues.error(
                 s.file,
                 ptr(p, "settings"),
-                format!("settings writes {}, where {} codes are switched on or given options; use codes and options (04.46)", place.join("."), tool.id),
+                format!("settings writes {place}, where {} codes are switched on or given options; use codes and options (04.46)", tool.id),
             );
         }
     }

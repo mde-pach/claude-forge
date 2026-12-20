@@ -42,9 +42,9 @@ pub(crate) struct Guard {
 #[derive(Debug, Clone, Deserialize, JsonSchema)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct SandboxEntry {
-    /// A dotted key under Claude Code's `sandbox` settings.
-    #[schemars(regex(pattern = r"^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)*$"))]
-    pub(crate) key: String,
+    /// A key path under Claude Code's `sandbox` settings.
+    #[schemars(with = "String", regex(pattern = r"^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9]*)*$"))]
+    pub(crate) key: forge_core::keypath::Segments,
     pub(crate) value: Value,
     pub(crate) os: Option<Os>,
 }

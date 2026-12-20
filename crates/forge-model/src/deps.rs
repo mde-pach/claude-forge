@@ -14,7 +14,6 @@ use crate::files::{RepoFiles, join};
 use crate::ports::{Declared, EcosystemCode, FormEntry, FormInput, Locked};
 use crate::units::{Unit, UnitKind};
 use forge_core::glob::has_wildcard;
-use forge_core::keypath::KeyPath;
 
 /// A dependency's version (03.25, 03.26).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -329,11 +328,8 @@ pub fn declarations(
 fn read_inputs(read: &DepRead, value: &Value) -> Vec<Value> {
     match (&read.key, read.shape) {
         (_, FormShape::Text) | (None, _) => vec![value.clone()],
-        (Some(key), _) => match KeyPath::parse(key) {
-            Ok(path) if path.is_wild() => path.matches(value).into_iter().map(|m| m.value).collect(),
-            Ok(path) => path.value(value).into_iter().collect(),
-            Err(_) => Vec::new(),
-        },
+        (Some(path), _) if path.is_wild() => path.matches(value).into_iter().map(|m| m.value).collect(),
+        (Some(path), _) => path.value(value).into_iter().collect(),
     }
 }
 /// A declaration's version without a lock: the lowest it allows (03.25), unreadable when it names none.

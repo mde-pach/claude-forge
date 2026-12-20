@@ -1280,7 +1280,7 @@
             "string",
             "null"
           ],
-          "description": "The table holding the settings."
+          "description": "The table holding the settings, a key path (an INI file's section is its one name)."
         },
         "always": {
           "enum": [
@@ -1972,7 +1972,7 @@
             "string",
             "null"
           ],
-          "description": "A key of the set's first file whose value must change."
+          "description": "A key path of the set's first file whose value must change."
         },
         "any": {
           "type": [

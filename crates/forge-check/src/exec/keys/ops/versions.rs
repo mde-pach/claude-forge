@@ -7,9 +7,9 @@ use forge_packs::model::keys::VersionAtLeast;
 use forge_packs::model::values::Pattern;
 use serde_json::Value;
 
-use forge_core::keypath::{Match, text};
+use forge_core::keypath::{KeyPath, Match, text};
 
-use super::{Assertion, Failing, Hit, Loaded, all_matches, paths};
+use super::{Assertion, Failing, Hit, Loaded, all_matches};
 
 /// The lowest version a range allows (`>=11.10`, `^4.1.0`, `11.12.0`); `None` when it is no range or names no lower
 /// version (`*`, `latest`, `workspace:*`, a git source, `<5`).
@@ -28,7 +28,7 @@ pub(crate) fn version_at_least(
     let pattern = p.pattern.as_ref().map(Pattern::regex);
     let mut values: Vec<String> = Vec::new();
     let mut at: Vec<(String, bool)> = Vec::new();
-    for (_, m) in all_matches(&a.paths, doc) {
+    for (_, m) in all_matches(a.keys, doc) {
         let t = text(&m.value);
         let v = match &pattern {
             Some(re) => match re.captures(&t) {
@@ -72,19 +72,19 @@ fn full_version(raw: &str) -> Option<Version> {
 /// `satisfies`: the version at `key` outside a range at `of` (`other`: the other file, read on the same side).
 pub(crate) fn satisfies(
     a: &Assertion<'_>,
-    (file, key): (&str, &[String]),
+    (file, key): (&str, &[KeyPath]),
     doc: &Value,
     l: &Loaded,
     other: Option<&Value>,
 ) -> Vec<Failing> {
     let Some(odoc) = other else { return Vec::new() };
-    let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
+    let Some((_, m)) = all_matches(a.keys, doc).into_iter().next() else {
         return Vec::new();
     };
     let raw = text(&m.value).trim().to_owned();
     let version = full_version(&raw);
     let mut out = Vec::new();
-    for (_, r) in all_matches(&paths(key), odoc) {
+    for (_, r) in all_matches(key, odoc) {
         let range = text(&r.value);
         let holds = version
             .as_ref()
@@ -92,7 +92,7 @@ pub(crate) fn satisfies(
         if holds {
             continue;
         }
-        let range_key = r.keys.join(".");
+        let range_key = r.path();
         let mut h = Hit::of(&m, l).var("value", raw.clone()).var("range", range).var("range_key", range_key.clone());
         h.at.clear();
         out.push((range_key, h, Some(file.to_owned())));
@@ -103,7 +103,7 @@ pub(crate) fn satisfies(
 /// `same-major`: ranges at `key` and `with` whose lowest majors differ; a pair that is not two ranges is a note.
 pub(crate) fn same_major(
     a: &Assertion<'_>,
-    with: Option<&[String]>,
+    with: Option<&[KeyPath]>,
     doc: &Value,
     l: &Loaded,
 ) -> (Vec<Failing>, Vec<Note>) {
@@ -111,13 +111,13 @@ pub(crate) fn same_major(
     let Some(with) = with else {
         return (among(a, doc, l), notes);
     };
-    let Some((_, m)) = all_matches(&a.paths, doc).into_iter().next() else {
+    let Some((_, m)) = all_matches(a.keys, doc).into_iter().next() else {
         return (out, notes);
     };
     let have = text(&m.value);
     let name = m.keys.last().cloned().unwrap_or_default();
     for w in with {
-        let Some((_, o)) = all_matches(&paths(std::slice::from_ref(w)), doc).into_iter().next() else {
+        let Some((_, o)) = all_matches(std::slice::from_ref(w), doc).into_iter().next() else {
             continue;
         };
         let spec = text(&o.value);
@@ -142,7 +142,7 @@ pub(crate) fn same_major(
             .var("with", other)
             .var("with_value", spec)
             .var("with_major", y.to_string());
-        out.push((w.clone(), h, None));
+        out.push((w.to_string(), h, None));
     }
     (out, notes)
 }
@@ -150,7 +150,7 @@ pub(crate) fn same_major(
 /// `same-major` without `with`: the key's matches held to the first one that names a lower version; each range on
 /// another major is a finding. A value that is no version range (`workspace:*`, a git source) is not compared.
 fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
-    let ranged: Vec<(Match, String, u64)> = all_matches(&a.paths, doc)
+    let ranged: Vec<(Match, String, u64)> = all_matches(a.keys, doc)
         .into_iter()
         .filter_map(|(_, m)| {
             let v = text(&m.value);
@@ -173,7 +173,7 @@ fn among(a: &Assertion<'_>, doc: &Value, l: &Loaded) -> Vec<Failing> {
                 .var("with", other.clone())
                 .var("with_value", spec.clone())
                 .var("with_major", y.to_string());
-            (o.keys.join("."), h, None)
+            (o.path(), h, None)
         })
         .collect()
 }

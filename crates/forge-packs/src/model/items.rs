@@ -806,8 +806,8 @@ pub enum SandboxValue {
 /// A sandbox setting.
 #[derive(Debug, Clone)]
 pub struct SandboxEntry {
-    /// The dotted key under Claude Code's `sandbox` settings.
-    pub key: String,
+    /// The key path under Claude Code's `sandbox` settings.
+    pub key: forge_core::keypath::Segments,
     /// The value.
     pub value: SandboxValue,
     /// The OS it applies to; `None`: every OS.

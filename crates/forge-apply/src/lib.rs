@@ -35,6 +35,6 @@ pub use artifact::{Audience, Consent, Desired, Ownership, Proposal};
 pub use change::{After, Change, ChangeSet, Drift, Edit, Notice};
 pub use desired::{Built, Inputs, build};
 pub use diff::diff;
-pub use place::{ArtifactPath, Bases, KeyPath, Root};
+pub use place::{ArtifactPath, Bases, Root};
 pub use record::{Meta, Record, RecordError, Stores};
 pub use write::{Force, WriteError, Written, write};

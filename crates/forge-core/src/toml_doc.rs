@@ -1,23 +1,30 @@
 //! TOML read as JSON values, so every configuration format is navigated the same way; and the one walk of a TOML
-//! document being edited (`toml_edit`, comments and layout kept) to the table at a dotted path.
+//! document being edited (`toml_edit`, comments and layout kept) to the table at a key path.
 
 use serde_json::Value;
+use toml_edit::{Item, Table, TableLike};
 
-/// The table at `path` under `table`, each missing one created implicit (no header of its own until it holds a
-/// key); `None` when a key on the way is not a table.
-pub fn table_mut<'t, 'p>(
-    table: &'t mut toml_edit::Table,
-    path: impl IntoIterator<Item = &'p str>,
-) -> Option<&'t mut toml_edit::Table> {
-    path.into_iter().try_fold(table, |at, k| {
-        at.entry(k)
-            .or_insert_with(|| {
-                let mut t = toml_edit::Table::new();
-                t.set_implicit(true);
-                toml_edit::Item::Table(t)
-            })
-            .as_table_mut()
-    })
+use crate::keypath::Segments;
+
+/// The table at `path` under `table`, a table or an inline one (TOML: `project = { name = "x" }` is the table
+/// `project`); `None` when a key on the way is absent or not a table.
+pub fn table<'t>(table: &'t dyn TableLike, path: &Segments) -> Option<&'t dyn TableLike> {
+    path.segments().iter().try_fold(table, |at, k| at.get(k)?.as_table_like())
+}
+
+/// The table at `path` under `table`, each missing one created (implicit: no header of its own until it holds a
+/// key; inline inside an inline table); `None` when a key on the way is not a table.
+pub fn table_mut<'t>(table: &'t mut dyn TableLike, path: &Segments) -> Option<&'t mut dyn TableLike> {
+    let mut at = table;
+    for k in path.segments() {
+        if !at.contains_key(k) {
+            let mut t = Table::new();
+            t.set_implicit(true);
+            at.insert(k, Item::Table(t));
+        }
+        at = at.get_mut(k)?.as_table_like_mut()?;
+    }
+    Some(at)
 }
 
 /// A JSON value as a TOML value; `None` for `null`, which TOML lacks.
