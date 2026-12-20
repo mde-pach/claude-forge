@@ -13,27 +13,30 @@ multiple-versions = "allow"
 wildcards = "deny"
 allow-wildcard-paths = true
 deny = [
+  # forge-cli: its refusal fixtures are checked against the loader (a dev-dependency).
   { crate = "forge-packs", wrappers = [
     "forge-model", "forge-guard", "forge-sdk", "forge-tools", "forge-services", "forge-check", "forge-capabilities",
-    "forge-apply", "forge-app", "forge-cli",
+    "forge-apply", "forge-project", "forge-cli",
   ] },
   # sdk -> model: pack code's contract depends on the engine's model types (goes, step H).
-  { crate = "forge-model", wrappers = ["forge-sdk", "forge-check", "forge-capabilities", "forge-apply", "forge-app"] },
+  { crate = "forge-model", wrappers = ["forge-sdk", "forge-check", "forge-capabilities", "forge-apply", "forge-project"] },
   { crate = "forge-guard", wrappers = ["forge-check", "forge-capabilities", "forge-app", "forge-cli"] },
   { crate = "forge-sdk", wrappers = [
-    "forge-ecosystems", "forge-extensions", "forge-tools", "forge-services", "forge-check", "forge-apply", "forge-app",
-    "forge-cli",
+    "forge-ecosystems", "forge-extensions", "forge-tools", "forge-services", "forge-check", "forge-apply",
+    "forge-project", "forge-app", "forge-cli",
   ] },
   { crate = "forge-ecosystems", wrappers = ["forge-cli"] },
   { crate = "forge-extensions", wrappers = ["forge-cli"] },
   # check -> tools and services -> tools are same-layer edges (the runtime becomes check -> services -> tools, step R).
-  { crate = "forge-tools", wrappers = ["forge-services", "forge-check", "forge-apply", "forge-app"] },
+  { crate = "forge-tools", wrappers = ["forge-services", "forge-check", "forge-apply", "forge-project", "forge-app"] },
   # check -> services: forge-check asks the type service itself (goes, step R).
   { crate = "forge-services", wrappers = ["forge-check", "forge-app"] },
   { crate = "forge-check", wrappers = ["forge-app", "forge-cli"] },
   { crate = "forge-capabilities", wrappers = ["forge-app"] },
   { crate = "forge-apply", wrappers = ["forge-app", "forge-cli"] },
   { crate = "forge-launcher", wrappers = ["forge-app", "forge-cli"] },
+  # The one assembler of a Project's stages (ARCHITECTURE.md invariant 9).
+  { crate = "forge-project", wrappers = ["forge-app"] },
   { crate = "forge-app", wrappers = ["forge-cli"] },
   { crate = "forge-tests", wrappers = ["forge-cli"] },
 ]

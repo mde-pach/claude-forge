@@ -11,7 +11,7 @@ use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
 use forge_core::{FORGE_VERSION, PROGRAM};
 use forge_launcher::{LockState, read_lock_state};
-use forge_model::{Plan, ProjectSays};
+use forge_project::model::{Plan, ProjectSays};
 
 use super::ApplyFlags;
 use crate::context::Context;
@@ -47,7 +47,7 @@ pub(super) fn upgrade_refusal(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Op
     if !flags.upgrade || flags.target == Target::User {
         return Ok(None);
     }
-    let root = crate::project::repository(ctx.world)?;
+    let root = forge_project::repository(ctx.world)?;
     let (LockState::Pins(pinned), Ok(installed)) =
         (read_lock_state(&root), forge_core::ids::ReleaseVersion::parse(FORGE_VERSION))
     else {
@@ -109,9 +109,13 @@ pub(super) fn review_new_rules(
         return;
     };
     let by_pack = |says: &ProjectSays| match says {
-        ProjectSays::Project(forge_packs::ids::Decidable::Pack(p)) => Some((p.to_string(), "project".to_owned())),
-        ProjectSays::Personal(forge_packs::ids::Decidable::Pack(p)) => Some((p.to_string(), "personal".to_owned())),
-        ProjectSays::Off { by: forge_packs::ids::Decidable::Pack(p), reason } => {
+        ProjectSays::Project(forge_project::packs::ids::Decidable::Pack(p)) => {
+            Some((p.to_string(), "project".to_owned()))
+        }
+        ProjectSays::Personal(forge_project::packs::ids::Decidable::Pack(p)) => {
+            Some((p.to_string(), "personal".to_owned()))
+        }
+        ProjectSays::Off { by: forge_project::packs::ids::Decidable::Pack(p), reason } => {
             Some((p.to_string(), format!("off: {reason}")))
         }
         _ => None,

@@ -210,7 +210,7 @@ fn s05_101_an_edit_that_adds_an_entry_gives_the_entries_in_reach() {
     let s = p.session();
     s.prompt("add a helper");
     let c = s.write_through("billing/invoices/shared.py", &defs(&["format_total", "round_total"]));
-    c.post.has_context(&given_for("format_total, round_total"));
+    c.post.has_context(&given_for("format_total and round_total"));
     assert!(!c.post.context().unwrap_or_default().contains("billing/invoices/shared.py:1"), "added entries listed");
 
     end_turn(&s);

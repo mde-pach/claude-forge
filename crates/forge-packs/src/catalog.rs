@@ -91,6 +91,15 @@ by_id! {
 }
 
 impl Catalog {
+    /// Where a setup comes from: a setup file's, or the tool file of the tool whose include setup it is (spec 05
+    /// "Include setup"). Its owner is what its decisions are looked up through (07.10).
+    pub fn setup_provenance(&self, id: &SetupId) -> Option<&crate::model::Provenance> {
+        self.setups
+            .get(id)
+            .map(|s| &s.provenance)
+            .or_else(|| self.tools.values().find(|t| t.include_setup().as_ref() == Some(id)).map(|t| &t.provenance))
+    }
+
     /// Loads the bundled packs and the project tree, collecting every load issue of every file (02.51). On
     /// success the warnings (content lints, missing tests) are in [`Catalog::warnings`]; on failure the
     /// [`Issues`] hold the errors and the warnings, sorted by file then pointer.
@@ -151,7 +160,7 @@ impl Catalog {
             return Ok(Some(Decidable::Catalogue(id)));
         }
         if let Ok(id) = SetupId::parse(text)
-            && (self.setups.contains_key(&id) || self.tools.values().any(|t| t.include_setup().as_ref() == Some(&id)))
+            && self.setup_provenance(&id).is_some()
         {
             return Ok(Some(Decidable::Setup(id)));
         }

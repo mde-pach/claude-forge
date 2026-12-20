@@ -61,7 +61,7 @@ fn changed_files(ctx: &Ctx<'_>, root: &Path, call: &Call) -> (Vec<String>, Vec<E
 /// edit-files budget (09.57, 09.58).
 fn judged(ctx: &Ctx<'_>, files: Vec<String>) -> Vec<String> {
     let mut files: Vec<String> =
-        files.into_iter().filter(|f| !forge_model::is_forges_own(f) && !ctx.ports.excluded(f)).collect();
+        files.into_iter().filter(|f| !forge_project::model::is_forges_own(f) && !ctx.ports.excluded(f)).collect();
     files.truncate(ctx.fixed.budgets.edit_files);
     files
 }

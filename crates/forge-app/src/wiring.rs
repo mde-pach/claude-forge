@@ -9,14 +9,14 @@ use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
-use forge_model::ports::{Machine, ThisMachine};
-use forge_model::{Judge, Plan, ProjectFacts, Truth, UnitId};
-use forge_packs::model::code::kind;
-use forge_packs::model::condition::{Condition, Run};
-use forge_packs::model::environment::{Installed, ManifestSays};
-use forge_packs::model::support::SubstituteWhen;
-use forge_packs::model::support::Tool;
-use forge_packs::{Catalog, CodeRef};
+use forge_project::model::ports::{Machine, ThisMachine};
+use forge_project::model::{Judge, Plan, ProjectFacts, Truth, UnitId};
+use forge_project::packs::model::code::kind;
+use forge_project::packs::model::condition::{Condition, Run};
+use forge_project::packs::model::environment::{Installed, ManifestSays};
+use forge_project::packs::model::support::SubstituteWhen;
+use forge_project::packs::model::support::Tool;
+use forge_project::packs::{Catalog, CodeRef};
 use forge_sdk::Registry;
 use forge_sdk::sandbox::{SandboxRequest, SandboxValue};
 use forge_sdk::tools::NoTools;
@@ -35,8 +35,8 @@ use serde_json::Value;
 /// The data a code entry declares, as forge-sdk hands it to the code.
 pub(crate) fn declared_data(
     catalog: &Catalog,
-    kind: forge_packs::CodeKind,
-    name: &forge_packs::ids::CodeName,
+    kind: forge_project::packs::CodeKind,
+    name: &forge_project::packs::ids::CodeName,
 ) -> DataSet {
     let mut data = BTreeMap::new();
     if let Some(entry) = catalog.code_entry(kind, name) {
@@ -376,7 +376,7 @@ impl<'a> ToolsConfigured<'a> {
     }
 }
 
-impl forge_model::ToolConfigs for ToolsConfigured<'_> {
+impl forge_project::model::ToolConfigs for ToolsConfigured<'_> {
     fn configured(&self, tool: &forge_core::ids::ToolId, unit_dir: &str) -> bool {
         self.specs.get(tool).is_none_or(|s| forge_tools::config::configured(s, self.root, unit_dir))
     }

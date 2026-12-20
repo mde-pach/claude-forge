@@ -7,7 +7,7 @@ use forge_services::types::client::{TypesClient, label, question};
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::project::repository;
+use forge_project::repository;
 
 /// Asks the type service of `unit` (repository-relative, `""` for the root) the request `op` with the fields of
 /// `fields` (a JSON object, or nothing); prints the answer as JSON. Exit 2 when no service answers.

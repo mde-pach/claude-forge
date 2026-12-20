@@ -4,8 +4,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use forge_guard::CommandModels;
-use forge_packs::Catalog;
-use forge_packs::model::items::Rule;
+use forge_project::packs::model::items::Rule;
 use forge_services::policy::WAITS;
 use forge_services::types::client::TypesClient;
 use forge_tools::ToolSpecs;
@@ -15,7 +14,7 @@ use serde_json::{Value, json};
 
 use super::catalogue::catalogue_cases;
 use super::policy::policy_cases;
-use super::{CaseLine, RuleCases, Started, inputs};
+use super::{CaseLine, RuleCases, Started, pack_project};
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 
@@ -39,15 +38,15 @@ impl CaseLine {
 
 /// Whether the item `id` is named by `ids` (a pack names its subtree).
 fn named(ids: &[String], id: &str) -> bool {
-    ids.is_empty() || ids.iter().any(|n| id == n || id.starts_with(&format!("{n}/")))
+    ids.is_empty() || ids.iter().any(|n| forge_core::ids::within(id, n))
 }
 
 /// `forge pack test [<id>…] [--json]`: every case of every loaded rule, policy and catalogue (or of the named packs and items);
 /// each failing case printed; exit 1 iff a case fails (02.62–02.67).
 pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppError> {
     let world = ctx.world;
-    let (inputs, _) = inputs(world, None)?;
-    let catalog = Catalog::load(&inputs, &ctx.inventory()).map_err(|i| AppError::Packs(i.into_vec()))?;
+    let project = pack_project(ctx)?;
+    let catalog = project.catalog()?;
     if let Some(id) = ids.iter().find(|id| catalog.decidable(id).ok().flatten().is_none()) {
         return Err(AppError::UnknownId(id.clone()));
     }
@@ -70,14 +69,14 @@ pub fn test(ctx: &Context<'_>, ids: &[String], json: bool) -> Result<Exit, AppEr
     });
     let rules = RuleCases {
         ctx,
-        catalog: &catalog,
+        catalog,
         scratch: &scratch,
         started: Arc::clone(&started),
-        specs: ToolSpecs::from_catalog(&catalog),
+        specs: ToolSpecs::from_catalog(catalog),
     };
     let named_rules: Vec<&Rule> = catalog.rules().filter(|r| named(ids, r.id.as_str())).collect();
     rules.run(&named_rules, &mut |l| tally.emit(ctx, &l));
-    let models = CommandModels::from_catalog(&catalog).map_err(|e| AppError::Other(e.to_string()))?;
+    let models = CommandModels::from_catalog(catalog).map_err(|e| AppError::Other(e.to_string()))?;
     for policy in catalog.policies().filter(|p| named(ids, p.id.as_str())) {
         for l in policy_cases(ctx, &rules, &models, policy) {
             tally.emit(ctx, &l);

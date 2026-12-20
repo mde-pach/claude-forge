@@ -5,6 +5,8 @@ mod ask;
 mod round;
 mod tour;
 
+use std::path::Path;
+
 use forge_apply::ChangeSet;
 use forge_core::PROGRAM;
 use forge_core::output::{Note, NoteKind};
@@ -19,7 +21,8 @@ use crate::exit::{AppError, Exit};
 use crate::forge_yaml::{Entry, Recorded, record};
 use crate::hook::NoteStore;
 use crate::port::{Terminal, Tour};
-use crate::project::{Loaded, PERSONAL_FILE, PROJECT_FILE, Target};
+use crate::project::{Target, opened};
+use forge_project::{PERSONAL_FILE, PROJECT_FILE};
 
 /// At most this many plan-write-setup rounds in one apply (05.80).
 const ROUNDS: usize = 3;
@@ -68,29 +71,32 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
     let mut exit = Exit::Done;
     let mut totals = Totals::default();
     for _ in 0..ROUNDS {
-        let loaded = Loaded::load(ctx, flags.target)?;
-        loaded.refuse_unknown_ids()?;
-        let round = analyse(ctx, &loaded, NetPolicy::Allowed, |a| {
-            let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
-            if !rules_asked && flags.target != Target::User && !flags.dry_run {
-                rules_asked = true;
-                match tour.as_deref_mut() {
-                    Some(t) => {
-                        if let Some(packs) = tour::rules_stage(a.plan, recorded) {
-                            let Some(answers) = t.rules(&packs) else {
-                                return Ok(Round::Cancelled);
-                            };
-                            let entries = tour::entries(&packs, &answers);
-                            if !entries.is_empty() {
-                                return Ok(Round::Decided(entries));
+        let (round, root) = opened(ctx, flags.target, |o| {
+            o.stages.project().refuse_unknown_ids()?;
+            let round = analyse(ctx, o, NetPolicy::Allowed, |a| {
+                let recorded = a.prepared.changes.record_before().meta.as_ref().map(|m| &m.rules);
+                if !rules_asked && flags.target != Target::User && !flags.dry_run {
+                    rules_asked = true;
+                    match tour.as_deref_mut() {
+                        Some(t) => {
+                            if let Some(packs) = tour::rules_stage(a.plan, recorded) {
+                                let Some(answers) = t.rules(&packs) else {
+                                    return Ok(Round::Cancelled);
+                                };
+                                let entries = tour::entries(&packs, &answers);
+                                if !entries.is_empty() {
+                                    return Ok(Round::Decided(entries));
+                                }
                             }
                         }
+                        None => review_new_rules(ctx, a.plan, recorded),
                     }
-                    None => review_new_rules(ctx, a.plan, recorded),
                 }
-            }
-            round(ctx, flags, a, first, (&mut totals, tour.as_deref_mut()))
+                round(ctx, flags, a, first, (&mut totals, tour.as_deref_mut()))
+            })?;
+            Ok((round, o.root().map(Path::to_path_buf)))
         })?;
+        let root = root.as_deref();
         first = false;
         match round {
             Round::Cancelled => {
@@ -99,15 +105,15 @@ pub fn apply(ctx: &Context<'_>, flags: ApplyFlags) -> Result<Exit, AppError> {
                 break;
             }
             Round::Decided(entries) => {
-                record_decisions(ctx, &loaded, &entries)?;
+                record_decisions(ctx, root, &entries)?;
             }
             Round::Ended { exit: e, declined } => {
-                record_decisions(ctx, &loaded, &declined)?;
+                record_decisions(ctx, root, &declined)?;
                 exit = e;
                 break;
             }
             Round::Again { declined } => {
-                record_decisions(ctx, &loaded, &declined)?;
+                record_decisions(ctx, root, &declined)?;
             }
         }
     }
@@ -174,8 +180,8 @@ struct DecidedEntry {
 
 /// Records the entries in forge.yaml, and those of each person in the personal file too; a file whose decisions are
 /// a flow mapping gets the lines to add by hand.
-fn record_decisions(ctx: &Context<'_>, loaded: &Loaded<'_>, entries: &[DecidedEntry]) -> Result<(), AppError> {
-    let Some(root) = &loaded.root else {
+fn record_decisions(ctx: &Context<'_>, root: Option<&Path>, entries: &[DecidedEntry]) -> Result<(), AppError> {
+    let Some(root) = root else {
         return Ok(());
     };
     for (file, personal) in [(PROJECT_FILE, false), (PERSONAL_FILE, true)] {
@@ -232,7 +238,7 @@ fn provision(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>, tour: Option<&mut (dyn
 
 /// The notes of this apply: those hooks recorded (taken, 11.9), the desired state's warnings, the setups'.
 fn print_notes(ctx: &Context<'_>, a: &Analysis<'_, '_, '_>) {
-    for n in NoteStore::of(&ctx.world.home, Some(&a.loaded.repo)).taken() {
+    for n in NoteStore::of(&ctx.world.home, Some(&a.opened.repo)).taken() {
         ctx.out.note(&n);
     }
     for w in a.prepared.built.warnings.iter().chain(&a.setup_notes) {

@@ -235,15 +235,10 @@ impl<'c> RuleInUnit<'c> {
         self.enforcements.iter().any(|e| e.in_effect() && e.enforcement.asks_types(served))
     }
 
-    /// The tools whose type service it needs here: its language's when it asks types, and each tool an enforcement
-    /// in effect calls an operation of that a server serves (06.155).
+    /// The tools whose type service it needs here, by its enforcements in effect (06.126, 06.155).
     pub fn type_tools(&self, catalog: &'c forge_packs::Catalog) -> Vec<&'c ToolId> {
-        let language = self.scope.language().and_then(|l| l.types.as_ref()).map(|(t, _)| t);
-        let served =
-            self.enforcements.iter().filter(|e| e.in_effect()).flat_map(|e| e.enforcement.served_tools(catalog));
-        let mut out: Vec<&ToolId> = language.filter(|_| self.asks_types()).into_iter().chain(served).collect();
-        out.dedup();
-        out
+        let in_effect: Vec<_> = self.enforcements.iter().filter(|e| e.in_effect()).map(|e| e.enforcement).collect();
+        forge_packs::model::items::type_tools(self.scope.language(), &in_effect, catalog)
     }
 }
 

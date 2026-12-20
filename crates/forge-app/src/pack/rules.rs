@@ -5,13 +5,13 @@ use std::collections::BTreeMap;
 use std::path::Path;
 use std::sync::Mutex;
 
-use forge_packs::model::items::{Rule, RuleCase};
+use forge_project::packs::model::items::{Rule, RuleCase};
 use forge_sdk::ecosystem::TestPackage;
 use forge_tools::audit::Expect;
 
 use super::test::pool;
 use super::{CaseLine, Prepared, RuleCases, Shared};
-use crate::project::PROJECT_FILE;
+use forge_project::PROJECT_FILE;
 
 /// The most cases one case repository runs: a larger group is split over several repositories (each with its own
 /// type services) so that the workers share it.

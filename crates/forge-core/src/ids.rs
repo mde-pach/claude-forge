@@ -128,6 +128,30 @@ fn check_component(kind: IdKind, s: &str, allow_dot: bool) -> Result<(), IdError
     if ok { Ok(()) } else { Err(IdError { kind, value: s.to_owned(), problem: IdProblem::Component }) }
 }
 
+/// Whether the id `id` (a pack's or an item's) is `of` or under it: `of` names a pack's subtree (`python` holds
+/// `python/django` and `python/ruff`, not `pythonic`).
+pub fn within(id: &str, of: &str) -> bool {
+    id.strip_prefix(of).is_some_and(|rest| rest.is_empty() || rest.starts_with('/'))
+}
+
+/// Active items of one kind (capabilities, catalogues) in pack-id order (05.50: by owning pack, project-owned items
+/// first, then by id), each with the name the agent uses for it (05.57, 05.100): the last segment of its id when no
+/// other of them has that segment, else its whole id.
+pub fn agent_named<T>(mut items: Vec<T>, id: impl Fn(&T) -> &str) -> Vec<(T, String)> {
+    items.sort_by_cached_key(|t| {
+        let id = id(t);
+        (id.rsplit_once('/').map(|(pack, _)| pack.to_owned()), id.to_owned())
+    });
+    let last = |id: &str| id.rsplit('/').next().unwrap_or(id).to_owned();
+    let lasts: Vec<String> = items.iter().map(|t| last(id(t))).collect();
+    let names: Vec<String> = items
+        .iter()
+        .zip(&lasts)
+        .map(|(t, l)| if lasts.iter().filter(|o| *o == l).count() == 1 { l.clone() } else { id(t).to_owned() })
+        .collect();
+    items.into_iter().zip(names).collect()
+}
+
 macro_rules! id_type {
     ($(#[$doc:meta])* $name:ident, $kind:expr, $check:expr) => {
         $(#[$doc])*
@@ -251,9 +275,7 @@ impl PackId {
 
     /// Whether `self` is `other` or one of its descendants.
     pub fn is_within(&self, other: &PackId) -> bool {
-        self.0.len() >= other.0.len()
-            && self.0.starts_with(&*other.0)
-            && (self.0.len() == other.0.len() || self.0.as_bytes()[other.0.len()] == b'/')
+        within(&self.0, &other.0)
     }
 
     /// The child pack `name` of this pack.

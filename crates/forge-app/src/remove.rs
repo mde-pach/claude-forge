@@ -44,7 +44,7 @@ fn other_records(world: &World, bases: &Bases) -> Vec<(Record, Bases)> {
     }
     for b in candidates {
         let same = b.shared_record() == bases.shared_record() && b.machine_record() == bases.machine_record();
-        let own_machine = b.level() == forge_packs::model::items::Level::Project
+        let own_machine = b.level() == forge_project::packs::model::items::Level::Project
             && b.machine_record().is_some()
             && b.machine_record() == bases.machine_record();
         if same || own_machine {

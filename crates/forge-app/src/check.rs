@@ -13,8 +13,8 @@ use forge_core::ids::RuleId;
 use forge_core::output::{Finding, Location, Note};
 use forge_core::world::env::Caller;
 use forge_core::world::home::RepoId;
-use forge_model::{Decisions, Plan};
-use forge_packs::ids::PackId;
+use forge_project::model::{Decisions, Plan};
+use forge_project::packs::ids::PackId;
 use forge_tools::ToolResolver;
 use forge_tools::provision::NetPolicy;
 use forge_tools::runner::ToolRunner;
@@ -22,11 +22,12 @@ use serde_json::{Value, json};
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::project::{Loaded, PROJECT_FILE, Target};
+use crate::project::{Opened, PROJECT, opened};
 use crate::report::note_lines;
 use crate::servers::ProjectServers;
 use crate::status::pretty;
 use crate::wiring::{FactsUnits, ToolBase, WithEnvironments, machine};
+use forge_project::PROJECT_FILE;
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -71,37 +72,44 @@ pub fn refuse_agent<S: AsRef<str>>(ctx: &Context<'_>, words: &[S]) -> Result<(),
 
 /// `forge check`: exit 0 on `pass` (advice only included), 1 on a blocking finding, 2 on `not-run` (08.62).
 pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
-    let loaded = Loaded::load(ctx, Target::Project(forge_apply::desired::SettingsTarget::Shared))?;
-    loaded.refuse_unknown_ids()?;
-    let only: Option<BTreeSet<RuleId>> = match &flags.rules {
-        None => None,
-        Some(ids) => Some(
-            ids.iter()
-                .map(|id| {
-                    RuleId::parse(id)
-                        .ok()
-                        .filter(|r| loaded.catalog.rule(r).is_some())
-                        .ok_or_else(|| AppError::UnknownId(id.clone()))
-                })
-                .collect::<Result<_, _>>()?,
-        ),
-    };
-    let request = match &flags.scope {
-        Scope::Changed => Request::Commit,
-        Scope::Since(reference) => Request::PullRequest { reference: reference.clone() },
-        Scope::All => Request::FullReport,
-    };
-    let mut result = checking(ctx, &loaded, NetPolicy::Allowed, |c| {
-        // 06.126: the type service, started when none answers, with the units whose rules ask it loaded, held by
-        // this check as a session of its own and left when it ends
-        let typed = c.plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id)));
-        let holder = format!("check-{}", std::process::id());
-        let (started, held) = c.servers().ensure_types(&typed, Some(&holder));
-        let mut result = c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
-        drop(held);
-        started.into_iter().for_each(|n| result.output.note(n));
-        result
-    })?;
+    opened(ctx, PROJECT, |o| {
+        o.stages.project().refuse_unknown_ids()?;
+        let only: Option<BTreeSet<RuleId>> = match &flags.rules {
+            None => None,
+            Some(ids) => Some(
+                ids.iter()
+                    .map(|id| {
+                        RuleId::parse(id)
+                            .ok()
+                            .filter(|r| o.catalog.rule(r).is_some())
+                            .ok_or_else(|| AppError::UnknownId(id.clone()))
+                    })
+                    .collect::<Result<_, _>>()?,
+            ),
+        };
+        let request = match &flags.scope {
+            Scope::Changed => Request::Commit,
+            Scope::Since(reference) => Request::PullRequest { reference: reference.clone() },
+            Scope::All => Request::FullReport,
+        };
+        let result = checking(ctx, o, NetPolicy::Allowed, |c| {
+            // 06.126: the type service, started when none answers, with the units whose rules ask it loaded, held by
+            // this check as a session of its own and left when it ends
+            let typed = c.plan.type_units(|id| only.as_ref().is_none_or(|o| o.contains(id)));
+            let holder = format!("check-{}", std::process::id());
+            let (started, held) = c.servers().ensure_types(&typed, Some(&holder));
+            let mut result =
+                c.run(&request, only.as_ref()).unwrap_or_else(|e| RunResult::not_run(request.trigger(), &e));
+            drop(held);
+            started.into_iter().for_each(|n| result.output.note(n));
+            result
+        })?;
+        reported(ctx, flags, o, result)
+    })
+}
+
+/// Prints the run report of `result` and ends as its status says (08.62).
+fn reported(ctx: &Context<'_>, flags: &CheckFlags, o: &Opened<'_>, mut result: RunResult) -> Result<Exit, AppError> {
     ctx.launcher.cloned().into_iter().for_each(|n| result.output.note(n));
     let text = if flags.json {
         format!("{}\n", pretty(&json_report(&result)))
@@ -111,7 +119,7 @@ pub fn check(ctx: &Context<'_>, flags: &CheckFlags) -> Result<Exit, AppError> {
             Scope::Changed | Scope::Since(_) => person_report(&result),
         };
         if flags.scope == Scope::Changed && result.status == RunStatus::Fail {
-            t.push_str(&accept_suggestion(&result, !loaded.config_exists || loaded.config.accept.is_empty()));
+            t.push_str(&accept_suggestion(&result, !o.config_exists || o.config.accept.is_empty()));
         }
         t
     };
@@ -130,7 +138,8 @@ pub(crate) struct Checker<'a, 'f, 'c> {
     pub(crate) ctx: &'a Context<'a>,
     /// The plan.
     pub(crate) plan: &'a Plan<'f, 'c>,
-    decisions: &'a Decisions<'c>,
+    /// The decisions the plan was built with.
+    pub(crate) decisions: &'a Decisions<'c>,
     settings: &'a BTreeMap<PackId, Value>,
     repo: &'a RepoId,
     /// The tool specs and the resolver's base.
@@ -156,11 +165,11 @@ pub(crate) struct Level<'a, 'f, 'c> {
 }
 
 /// Makes `level` ready, its tools provisioned under `net` (06.96), and hands it to `f`.
-pub(crate) fn ready<R>(
+pub(crate) fn ready<'f, 'c, R>(
     ctx: &Context<'_>,
-    level: &Level<'_, '_, '_>,
+    level: &Level<'_, 'f, 'c>,
     net: NetPolicy,
-    f: impl FnOnce(&Checker<'_, '_, '_>) -> R,
+    f: impl FnOnce(&Checker<'_, 'f, 'c>) -> R,
 ) -> R {
     let world = ctx.world;
     let tools = ToolBase::new(world, level.plan.facts().catalog(), (level.repo.clone(), level.root));
@@ -185,18 +194,17 @@ pub(crate) fn ready<R>(
     out
 }
 
-/// Reads `loaded`'s level (facts, plan, decisions) and makes it ready under `net` for `f`.
-pub(crate) fn checking<R>(
+/// Reads `opened`'s level (facts, plan, decisions) and makes it ready under `net` for `f`.
+pub(crate) fn checking<'s, R>(
     ctx: &Context<'_>,
-    loaded: &Loaded<'_>,
+    opened: &Opened<'s>,
     net: NetPolicy,
-    f: impl FnOnce(&Checker<'_, '_, '_>) -> R,
+    f: impl FnOnce(&Checker<'_, 's, 's>) -> R,
 ) -> Result<R, AppError> {
-    let facts = loaded.facts(ctx.world)?;
-    let plan = loaded.plan(&facts)?;
-    let decisions = loaded.decisions()?;
-    let settings = &loaded.config.settings;
-    let level = Level { plan: &plan, decisions: &decisions, settings, repo: &loaded.repo, root: loaded.base() };
+    let stages = &opened.stages;
+    let (plan, decisions) = (stages.plan()?, stages.decisions()?);
+    let settings = &opened.config.settings;
+    let level = Level { plan, decisions, settings, repo: &opened.repo, root: opened.base() };
     Ok(ready(ctx, &level, net, f))
 }
 

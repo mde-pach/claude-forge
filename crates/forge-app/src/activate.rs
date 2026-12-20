@@ -6,15 +6,14 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use forge_apply::desired::SettingsTarget;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
-use forge_packs::Catalog;
+use forge_project::packs::Catalog;
 use forge_tools::launch::KeptBy;
 use serde::{Deserialize, Serialize};
 
 use crate::context::Context;
-use crate::project::{Loaded, Target};
+use crate::project::{PROJECT, opened};
 use crate::wiring::FactsUnits;
 
 /// One environment activated (09.114).
@@ -105,7 +104,7 @@ impl Kept {
 /// Prints the shell lines that activate the root unit's environments in the agent's shell; always succeeds.
 pub fn activate(ctx: &Context<'_>) -> u8 {
     let world = ctx.world;
-    let Some(root) = crate::project::repository(world).ok() else { return 0 };
+    let Some(root) = forge_project::repository(world).ok() else { return 0 };
     let Ok(repo) = RepoId::of_root(&root) else { return 0 };
     let file = forge_core::state::StateFile::<Option<Kept>>::new(&world.home, world.home.activation(&repo));
     let plan = crate::exec::plan_key(world, &repo);
@@ -131,13 +130,13 @@ pub fn activate(ctx: &Context<'_>) -> u8 {
 /// The environments found now, with what finding them read.
 fn look(ctx: &Context<'_>, root: &Path, plan: String) -> Kept {
     let mut kept = Kept { plan, ..Kept::default() };
-    let found = Loaded::load(ctx, Target::Project(SettingsTarget::Shared)).ok().and_then(|loaded| {
-        crate::check::checking(ctx, &loaded, crate::status::READ_ONLY, |c| {
+    let found = opened(ctx, PROJECT, |o| {
+        crate::check::checking(ctx, o, crate::status::READ_ONLY, |c| {
             let (active, _) = of(c.plan.facts().catalog(), root, c.units);
             (active, c.units.read().clone())
         })
-        .ok()
-    });
+    })
+    .ok();
     if let Some((active, read)) = found {
         let mut paths: BTreeSet<PathBuf> = read.paths;
         paths.extend(active.iter().flat_map(|a| [a.root.clone(), a.bin.clone()]));

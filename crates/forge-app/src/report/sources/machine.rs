@@ -5,12 +5,12 @@ use std::collections::BTreeSet;
 use forge_apply::record::Recorded;
 use forge_capabilities::{Capabilities, CapabilityLog, SelectorConfig, SelectorState, SelectorStore};
 use forge_core::world::env::Switch;
-use forge_model::{Inactivity, Placement, ProjectSays};
-use forge_packs::model::values::Polarity;
+use forge_project::model::{Inactivity, Placement, ProjectSays};
+use forge_project::packs::model::values::Polarity;
 use forge_services::server::{Place, ServerName};
 use forge_services::start::Starter;
 
-use super::{Sources, because};
+use super::Sources;
 use crate::catalogue::{Here, active};
 use crate::report::{
     CapabilitiesSection, CapabilityLine, CatalogueLine, CommitCheck, RoleLine, RolePatternLine, ServerLine,
@@ -20,7 +20,7 @@ use crate::report::{
 impl Sources<'_, '_, '_> {
     /// Each active catalogue with its reach and entry count (05.105).
     pub(super) fn catalogues(&self) -> Vec<CatalogueLine> {
-        let Some(root) = self.loaded.root.as_deref() else {
+        let Some(root) = self.opened.root() else {
             return Vec::new();
         };
         let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
@@ -70,7 +70,7 @@ impl Sources<'_, '_, '_> {
                 },
             }
         };
-        let counts = CapabilityLog::new(&world.home, &self.loaded.repo).counts().unwrap_or_default();
+        let counts = CapabilityLog::new(&world.home, &self.opened.repo).counts().unwrap_or_default();
         let active = caps
             .active()
             .iter()
@@ -93,14 +93,8 @@ impl Sources<'_, '_, '_> {
                 let why = match (&c.placement, &c.binding.project) {
                     (_, ProjectSays::Off { reason, .. }) => format!("off: {reason}"),
                     (Placement::Active { .. }, _) => "personal, not taken".to_owned(),
-                    (Placement::Inactive(Inactivity::Condition(per_unit)), _) => {
-                        per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
-                    }
-                    (Placement::Inactive(Inactivity::Replaced(r)), _) => {
-                        format!("replaced by {}", r.iter().map(|x| x.by.to_string()).collect::<Vec<_>>().join(", "))
-                    }
-                    (Placement::Inactive(Inactivity::OutsideSpan(m)), _) => m.to_string(),
                     (Placement::Inactive(Inactivity::PackInactive(_)), _) => return None,
+                    (Placement::Inactive(why), _) => super::inactivity(why),
                 };
                 Some(WhyLine { id: c.capability.id.to_string(), why })
             })
@@ -125,7 +119,7 @@ impl Sources<'_, '_, '_> {
             .desired
             .includes
             .iter()
-            .filter(|i| self.loaded.setup_off(&i.setup))
+            .filter(|i| crate::pipeline::setup_off(self.plan, self.decisions, &i.setup))
             .map(|i| {
                 format!(
                     "{}: declined, so {}'s audit is unsatisfied for the rules that need {}'s include (config)",
@@ -164,7 +158,7 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn servers(&self) -> Vec<ServerLine> {
-        let Some(root) = &self.loaded.root else {
+        let Some(root) = self.opened.root() else {
             return Vec::new();
         };
         let world = self.ctx.world;
@@ -234,7 +228,7 @@ impl Sources<'_, '_, '_> {
     }
 
     pub(super) fn ci(&self) -> Vec<String> {
-        let Some(root) = &self.loaded.root else {
+        let Some(root) = self.opened.root() else {
             return Vec::new();
         };
         let branch = self.ctx.world.git.repo(root).default_branch().ok().flatten().unwrap_or_else(|| "main".to_owned());

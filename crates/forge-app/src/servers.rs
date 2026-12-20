@@ -4,18 +4,18 @@
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
-use forge_apply::desired::{Server, ServerTools, SettingsTarget};
+use forge_apply::desired::{Server, ServerTools};
 use forge_core::glob::{GlobEntry, Globs};
 use forge_core::ids::{PathComponent, ToolId};
 use forge_core::output::Note;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
-use forge_model::{Plan, ProjectFacts, UnitId};
-use forge_packs::ids::{EcosystemId, PackId};
-use forge_packs::model::ecosystem::Ecosystem;
-use forge_packs::model::support::{RoleAnchor, RoleMarker, Tool};
-use forge_packs::model::tool_serve::McpServe;
+use forge_project::model::{Plan, ProjectFacts, UnitId};
+use forge_project::packs::ids::{EcosystemId, PackId};
+use forge_project::packs::model::ecosystem::Ecosystem;
+use forge_project::packs::model::support::{RoleAnchor, RoleMarker, Tool};
+use forge_project::packs::model::tool_serve::McpServe;
 use forge_sdk::Registry;
 use forge_sdk::tools::NoTools;
 use forge_services::launch::Resolution;
@@ -33,14 +33,14 @@ use serde_json::Value;
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
-use crate::project::{Loaded, Target};
+use crate::project::{PROJECT, opened};
 use crate::wiring::FactsUnits;
 
 /// `forge serve <words>` (hidden): runs the server the words name until it ends. What it runs with is prepared from
 /// the project each time the server asks, so it keeps no catalog or plan while it runs.
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
-    let root = crate::project::repository(ctx.world)?;
+    let root = forge_project::repository(ctx.world)?;
     let notes = |n: Note| ctx.out.note(&n);
     let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root: &root, notes: &notes };
     forge_services::serve(&target, &mut FromProject { ctx }, sw)?;
@@ -60,9 +60,10 @@ impl FromProject<'_, '_> {
         f: impl FnOnce(&ProjectServers<'_, '_, '_>) -> Result<R, ServiceError>,
     ) -> Result<R, ServiceError> {
         let unavailable = |e: AppError| ServiceError::Unavailable(e.to_string());
-        let loaded = Loaded::load(self.ctx, Target::Project(SettingsTarget::Shared)).map_err(unavailable)?;
-        crate::check::checking(self.ctx, &loaded, forge_tools::provision::NetPolicy::Allowed, |c| f(&c.servers()))
-            .map_err(unavailable)?
+        opened(self.ctx, PROJECT, |o| {
+            crate::check::checking(self.ctx, o, forge_tools::provision::NetPolicy::Allowed, |c| f(&c.servers()))
+        })
+        .map_err(unavailable)?
     }
 }
 
@@ -363,7 +364,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         let installed = self.ecosystem(eco)?.installed.as_ref()?;
         let text = std::fs::read_to_string(self.package_dir(&dir, eco, name)?.join(&installed.manifest)).ok()?;
         match installed.read(&text, name) {
-            forge_packs::model::environment::ManifestSays::Version(v) => Some(v),
+            forge_project::packs::model::environment::ManifestSays::Version(v) => Some(v),
             _ => None,
         }
     }

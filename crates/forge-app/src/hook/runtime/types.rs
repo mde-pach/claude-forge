@@ -10,9 +10,9 @@ use std::time::Duration;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
-use forge_model::{Audience, ScopePath};
-use forge_packs::Catalog;
-use forge_packs::model::items::Phase;
+use forge_project::model::{Audience, ScopePath};
+use forge_project::packs::Catalog;
+use forge_project::packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
 use forge_services::policy::{WAITS, Waits};
 use forge_services::server::{Place, ServerName};
@@ -38,7 +38,7 @@ struct Service {
 
 impl Service {
     fn of(live: &Live<'_>, project: &Project, unit: &str, waits: Waits) -> Option<Service> {
-        let world = live.planning.world;
+        let world = live.world;
         let place = Place::of(&world.home, &project.root, &ServerName::Types, &world.env.tmpdir()).ok()?;
         let client = TypesClient::new(place.socket.as_ref()?, unit, waits);
         Some(Service { place, client })
@@ -48,7 +48,7 @@ impl Service {
 /// Tells the type service what `effect` says: the session registered and its units loaded, files changed, the
 /// session gone.
 pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>) {
-    let Some(project) = &live.planning.scope.project else {
+    let Some(project) = &live.scope.project else {
         return;
     };
     let session = live.env.session.as_str();
@@ -67,13 +67,13 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
             }
         }
         TypesEffect::Changed(paths) => {
-            let used = live.planning.session().is_ok_and(|s| !s.type_units.is_empty());
+            let used = live.session().is_ok_and(|s| !s.type_units.is_empty());
             if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
                 let _ = service.client.changed(paths);
             }
         }
         TypesEffect::Unregister => {
-            let used = live.planning.session().is_ok_and(|s| !s.type_units.is_empty());
+            let used = live.session().is_ok_and(|s| !s.type_units.is_empty());
             if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
                 let _ = service.client.unregister(session);
             }
@@ -87,11 +87,11 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
 /// SessionStart budget, which bounds this wait only, never the start; `FORGE_SERVERS=off` never starts one. The note
 /// that the session is not registered.
 fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
-    let world = live.planning.world;
+    let world = live.world;
     if world.env.servers() == Switch::Off || service.client.register(session).is_ok() {
         return None;
     }
-    let inv = Invocation::new(live.planning.ctx.exe).args(ServerName::start_types_args()).cwd(&service.place.root);
+    let inv = Invocation::new(live.ctx.exe).args(ServerName::start_types_args()).cwd(&service.place.root);
     if let Err(e) = world.proc.spawn_detached(&inv) {
         return Some(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
     }
@@ -158,9 +158,9 @@ impl Copies {
 /// The files of each (unit, service language) whose type check asks that unit's service: a file an active rule's
 /// `typecheck` run judges, of a language a type-service tool serves (09.66).
 fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String), Vec<String>>, HookError> {
-    let plan = live.planning.plan()?;
-    let facts = live.planning.facts()?;
-    let catalog = live.planning.catalog()?;
+    let plan = live.stages.plan()?;
+    let facts = live.stages.facts()?;
+    let catalog = live.stages.catalog()?;
     let mut out: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
     for f in files {
         let at = ScopePath::Repository(f);
@@ -196,7 +196,7 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>)
     if asked.is_empty() {
         return Ok(answer);
     }
-    let copies = Copies { dir: live.planning.scope.store.dir().join(COPIES).join(std::process::id().to_string()) };
+    let copies = Copies { dir: live.scope.store.dir().join(COPIES).join(std::process::id().to_string()) };
     let waits = Waits { question: live.budgets.types_answer, ..HOOK_WAITS };
     for ((unit, lang), files) in asked {
         let Some(service) = Service::of(live, project, &unit, waits) else {

@@ -8,7 +8,7 @@ use forge_capabilities::deliver::ON_DEMAND_HEADING;
 use forge_core::ids::{RuleId, ToolId};
 use forge_core::is_forge;
 use forge_guard::{Act, Answer, BehaviourState, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Verdict};
-use forge_packs::model::items::FileTool;
+use forge_project::packs::model::items::FileTool;
 
 use super::ask::route;
 use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};

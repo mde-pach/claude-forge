@@ -22,8 +22,8 @@ pub(crate) fn perform(live: &Live<'_>, effects: Vec<Effect>) -> Vec<Note> {
 }
 
 fn perform_one(live: &Live<'_>, effect: Effect, notes: &mut Vec<Note>) -> Result<(), HookError> {
-    let scope = live.planning.scope;
-    let world = live.planning.world;
+    let scope = live.scope;
+    let world = live.world;
     let store = &scope.store;
     let secs = live.now.as_secs();
     match effect {
@@ -103,7 +103,7 @@ fn last_touched(store: &Path) -> Option<Duration> {
 
 /// The SessionStart sweep (09.31): other sessions' stores and old Bash snapshots.
 fn sweep(live: &Live<'_>) {
-    let store = &live.planning.scope.store;
+    let store = &live.scope.store;
     if let Some(parent) = store.dir().parent()
         && let Ok(rd) = std::fs::read_dir(parent)
     {

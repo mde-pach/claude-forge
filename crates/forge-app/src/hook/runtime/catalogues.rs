@@ -19,8 +19,8 @@ impl Live<'_> {
         base: Option<&TurnBase>,
         given: &BTreeSet<String>,
     ) -> Result<CatalogueAnswer, HookError> {
-        let plan = self.planning.plan()?;
-        let facts = self.planning.facts()?;
+        let plan = self.stages.plan()?;
+        let facts = self.stages.facts()?;
         let root = &self.project()?.root;
         let read = |p: &str| std::fs::read_to_string(root.join(p)).ok();
         let mut answer = CatalogueAnswer::default();

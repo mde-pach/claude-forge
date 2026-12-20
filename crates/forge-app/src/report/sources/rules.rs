@@ -1,16 +1,16 @@
 //! The rules and policies sections, their audits, and what is not applicable here.
 
-use forge_model::{
+use forge_project::model::{
     Audience, Binding, Effect, EnforcementHere, Gate, Inactivity, NotInEffect, PersonSays, Placement, PlannedPolicy,
     PlannedRule, ProjectSays, Reason,
 };
-use forge_packs::Origin;
-use forge_packs::model::Provenance;
-use forge_packs::model::condition::Atom;
-use forge_packs::model::items::{Enforcement, ToolCheck};
+use forge_project::packs::Origin;
+use forge_project::packs::model::Provenance;
+use forge_project::packs::model::condition::Atom;
+use forge_project::packs::model::items::{Enforcement, ToolCheck};
 use forge_tools::audit::AuditStatus;
 
-use super::{Sources, atom_text, because, seen_atoms};
+use super::{Sources, atom_text, because, inactivity, seen_atoms};
 use crate::report::{AuditLine, Counts, EnforcementLine, RuleLine, WhyLine};
 
 impl Counts {
@@ -167,7 +167,7 @@ impl<'c> Sources<'_, '_, 'c> {
             return None;
         };
         // A machine fact is judged on this machine, as `not_applicable` does, and shows what it saw there.
-        let at_run = self.loaded.root.as_ref().map(|_| {
+        let at_run = self.opened.root().map(|_| {
             let mut seen: Vec<(*const Atom, String)> = Vec::new();
             seen_atoms(&self.plan.judge_at_run(self.machine).eval(&r.rule.when, ru.unit), &mut seen);
             seen
@@ -220,7 +220,7 @@ impl<'c> Sources<'_, '_, 'c> {
     /// The project's rules and policies not active, the packs' rules set aside by a tool's span (06.158), and the
     /// active rules whose condition left to the run does not hold on this machine, each with why.
     pub(super) fn not_applicable(&self) -> Vec<WhyLine> {
-        if self.loaded.root.is_none() {
+        if self.opened.root().is_none() {
             return Vec::new();
         }
         let judge = self.plan.judge_at_run(self.machine);
@@ -237,13 +237,8 @@ impl<'c> Sources<'_, '_, 'c> {
             .map(|p| (p.policy.id.to_string(), &p.placement));
         let inactive = project_rules.chain(project_policies).filter_map(|(id, placement)| {
             let why = match placement {
-                Placement::Inactive(Inactivity::PackInactive(pack)) => format!("pack {pack} is not active"),
-                // 03.11: its condition's failing branch, in one line.
-                Placement::Inactive(Inactivity::Condition(per_unit)) => {
-                    per_unit.first().map_or_else(|| "its condition does not hold".to_owned(), because)
-                }
-                Placement::Inactive(Inactivity::OutsideSpan(m)) => m.to_string(),
                 Placement::Inactive(Inactivity::Replaced(_)) | Placement::Active { .. } => return None,
+                Placement::Inactive(why) => inactivity(why),
             };
             Some(WhyLine { id, why })
         });

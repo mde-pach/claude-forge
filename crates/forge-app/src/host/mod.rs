@@ -6,7 +6,7 @@ pub(crate) mod hooks;
 pub(crate) mod transcript;
 pub(crate) mod wire;
 
-use forge_packs::model::items::FileTool;
+use forge_project::packs::model::items::FileTool;
 use serde_json::Value;
 use strum::IntoEnumIterator as _;
 

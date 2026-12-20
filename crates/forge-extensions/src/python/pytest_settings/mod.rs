@@ -13,8 +13,8 @@ use std::collections::BTreeMap;
 use forge_sdk::setup::{DevPackage, FileEdit, SetupResponse};
 use serde::Deserialize;
 
-use crate::support::text::and_list;
 use crate::support::{ExtError, Setup};
+use forge_core::text::and_list;
 
 mod file;
 

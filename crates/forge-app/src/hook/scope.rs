@@ -8,14 +8,14 @@ use forge_core::ids::SessionId;
 use forge_core::world::World;
 use forge_core::world::git::GitRepo;
 use forge_core::world::home::RepoId;
-pub use forge_packs::model::items::Level;
+pub use forge_project::packs::model::items::Level;
 
 use crate::hook::event::Envelope;
 use crate::hook::notes::NoteStore;
 use crate::hook::store::SessionStore;
 
 /// The files that make a directory a project (spec 09 "Project of a call"), in preference order.
-const PROJECT_FILES: &[&str] = &[SHARED_RECORD, crate::project::PROJECT_FILE];
+const PROJECT_FILES: &[&str] = &[SHARED_RECORD, forge_project::PROJECT_FILE];
 
 /// The project a call is made in.
 #[derive(Debug, Clone)]

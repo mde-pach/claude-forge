@@ -410,6 +410,22 @@ pub enum Enforcement {
     Run(Box<RunCheck>),
 }
 
+/// The tools whose type service `enforcements` need (06.126, 06.155): `language`'s type-service tool when one of
+/// them asks a code question (an `ast-grep` `where`) or a `typecheck` run of a language a type-service tool serves,
+/// then each tool one of them calls an operation of that a server serves.
+pub fn type_tools<'e>(
+    language: Option<&'e crate::model::ecosystem::Language>,
+    enforcements: &[&'e Enforcement],
+    catalog: &'e crate::Catalog,
+) -> Vec<&'e ToolId> {
+    let types = language.and_then(|l| l.types.as_ref()).map(|(t, _)| t);
+    let asks = enforcements.iter().any(|e| e.asks_types(types.is_some()));
+    let served = enforcements.iter().flat_map(|e| e.served_tools(catalog));
+    let mut out: Vec<&ToolId> = types.filter(|_| asks).into_iter().chain(served).collect();
+    out.dedup();
+    out
+}
+
 impl Enforcement {
     /// Whether it compares the change with its base, so that it does not apply where there is no base (04
     /// Definitions, 08.28): a ratchet pattern (`no-increase`, `no-decrease`), a `keys` comparison, a `files` pair or

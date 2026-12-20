@@ -8,7 +8,7 @@ use forge_core::ids::RuleId;
 use forge_core::output::{NoteKind, Severity};
 use forge_tools::provision::{NetPolicy, Offline};
 
-use super::planning::Planning;
+use super::Live;
 use crate::check::{Level, ready};
 use crate::hook::decide::{Outside, OutsideArea, TurnView};
 use crate::hook::error::HookError;
@@ -36,14 +36,14 @@ pub(crate) struct RunAsk<'a> {
 }
 
 /// Runs a check of this project and reads its result as the session does.
-pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookError> {
-    let Some(project) = planning.scope.project.as_ref() else {
+pub(crate) fn run(live: &Live<'_>, ask: &RunAsk<'_>) -> Result<RunSummary, HookError> {
+    let Some(project) = live.scope.project.as_ref() else {
         return Err(HookError::NoPlan);
     };
-    let (config, _) = planning.configs()?;
+    let config = live.stages.project().config()?;
     let level = Level {
-        plan: planning.plan()?,
-        decisions: planning.decisions()?,
+        plan: live.stages.plan()?,
+        decisions: live.stages.decisions()?,
         settings: &config.settings,
         repo: &project.repo,
         root: project.root.as_path(),
@@ -76,7 +76,7 @@ pub(crate) fn run(planning: &Planning<'_>, ask: &RunAsk<'_>) -> Result<RunSummar
         },
         Asked::TurnEnd => Request::TurnEnd { turn },
     };
-    let result = ready(&planning.ctx, &level, net, |c| c.run_in(&request, None, ask.turn.approved, ask.turn.advice))?;
+    let result = ready(&live.ctx, &level, net, |c| c.run_in(&request, None, ask.turn.approved, ask.turn.advice))?;
     Ok(summary(&result))
 }
 

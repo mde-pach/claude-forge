@@ -5,7 +5,7 @@
 use forge_apply::desired::ServerTools;
 use forge_capabilities::triggers::TriggerEntry;
 use forge_core::PROGRAM;
-use forge_packs::model::items::Level;
+use forge_project::packs::model::items::Level;
 use serde_json::{Map, Value, json};
 
 use super::{REVIEWER, ToolKind, tools_of};

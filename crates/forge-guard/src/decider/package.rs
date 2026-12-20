@@ -8,6 +8,7 @@
 //! `interpreter` outside the repository, an `environment` command run by a path outside the repository, its
 //! `environment_var` set outside the repository, or when it runs outside the repository.
 
+use forge_core::text::and_list;
 use forge_packs::ids::FactName;
 
 use super::Inputs;
@@ -149,19 +150,11 @@ pub(super) fn installs<'a>(
     commands.into_iter().flat_map(move |c| c.positions.iter().filter_map(move |&p| install_at(models, c, p, ctx)))
 }
 
-pub(crate) fn list(names: &[&str]) -> String {
-    match names {
-        [] => String::new(),
-        [a] => (*a).to_owned(),
-        [init @ .., last] => format!("{} and {last}", init.join(", ")),
-    }
-}
-
 /// `package-add`: the first install that adds a named package.
 pub(super) fn package_add(inputs: &Inputs<'_>) -> Option<String> {
     installs(inputs.commands.iter().copied(), inputs.models, inputs.ctx)
         .find(|i| i.does != Does::Change && i.source != Source::DryRun && !i.packages.is_empty())
-        .map(|i| format!("it adds {}", list(&i.packages)))
+        .map(|i| format!("it adds {}", and_list(&i.packages)))
 }
 
 /// The manager's command for what an install would have done.
@@ -185,7 +178,7 @@ fn manager_detail(m: &Manager, requirements: &[&str], names: &[String]) -> Strin
         }
         return format!("`{c}`");
     }
-    let files = list(requirements);
+    let files = and_list(requirements);
     if names.is_empty() {
         format!("add the packages {files} lists with `{add}`")
     } else {
@@ -253,7 +246,7 @@ fn bypass_at(
 fn declared_detail(d: &Declared, packages: &[&str]) -> String {
     let quoted = |f: &dyn Fn(&str) -> String| -> String {
         let all: Vec<String> = packages.iter().map(|p| format!("`{}`", f(p))).collect();
-        list(&all.iter().map(String::as_str).collect::<Vec<_>>())
+        and_list(&all)
     };
     let pin = d.pin.as_deref().unwrap_or_default();
     let pinned = quoted(&|p| {

@@ -284,7 +284,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.101** After a call that changes repository files (the files the after-edit run judges, 09.57), each
   active catalogue whose scope holds one of them, and that has not been given in the current turn, is given
   when the file has an added entry and other entries of the catalogue are in reach of the file: one text
-  `<path> adds <names>. <description> Already in reach of this file:`, then the entry lines in reach
+  `<path> adds <names>. <description> Already in reach of this file:` (the added names as `a`, `a and b`,
+  `a, b and c`), then the entry lines in reach
   (the added entries left out), at most 40, then `(<n> more: claude-forge use <name> <directory>)` when some
   are left out.
 - **05.102** A catalogue given in a turn is not given again in that turn; a new turn may give it again.
@@ -295,7 +296,8 @@ setup is decided `off` in `forge.yaml` with the person's reason.
 - **05.105** `forge status` lists each active catalogue with its reach and the number of its entries in the
   repository.
 - **05.106** A catalogue has at least one test case; one without is refused at load. A case
-  `{files, at, lists}` passes when the names of the entries in reach of `at`, in order, are `lists`.
+  `{files, at, lists}` (its `files` written as a guard case's are, 04.126) passes when the names of the entries in
+  reach of `at`, in order, are `lists`.
   `forge pack test` runs every case.
 
 

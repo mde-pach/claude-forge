@@ -1,0 +1,295 @@
+//! The Project: its inputs, its packs loaded once, `forge.yaml` and the personal file read once, and the scope its
+//! stages live in ([`Project::with`]).
+
+use std::cell::OnceCell;
+use std::collections::BTreeSet;
+use std::path::{Path, PathBuf};
+
+use forge_core::hash::Sha256Hex;
+use forge_core::world::World;
+use forge_packs::model::items::Level;
+use forge_packs::source::{FileTree, Inputs as Load};
+use forge_packs::{BundledChecks, Catalog, Issue, PersonalConfig, ProjectConfig};
+use forge_sdk::Built;
+use forge_tools::ToolSpecs;
+
+use crate::error::ProjectError;
+use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, UnknownId};
+use crate::stages::{Cells, Stages, ToolAnswer, configured};
+
+/// `.forge/` directories that are Forge's outputs, not inputs of the stages.
+const OUTPUT_DIRS: &[&str] = &["tools", "personal"];
+
+/// The catalog: loaded once from these packs, or lent.
+enum CatalogCell<'w> {
+    Load(Packs, Box<OnceCell<Result<Catalog, ProjectError>>>),
+    Lent(&'w Catalog),
+}
+
+/// `forge.yaml` and the personal file, read against the catalog (defaults when absent and without a root).
+struct Configs {
+    config: ProjectConfig,
+    personal: PersonalConfig,
+    config_exists: bool,
+}
+
+/// A repository (or the user level) as one value: what its stages are built from, and the stages themselves, each
+/// built at most once. The only place the catalog, the project facts and the plan are assembled.
+pub struct Project<'w> {
+    pub(crate) world: &'w World,
+    pub(crate) code: Built<'w>,
+    pub(crate) inputs: Inputs,
+    catalog: CatalogCell<'w>,
+    configs: OnceCell<Result<Configs, ProjectError>>,
+}
+
+impl std::fmt::Debug for Project<'_> {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("Project").field("inputs", &self.inputs).finish_non_exhaustive()
+    }
+}
+
+/// A file's bytes, `None` when it does not exist.
+fn read_optional(path: &Path) -> Result<Option<Vec<u8>>, ProjectError> {
+    forge_core::fs::read_optional(path).map_err(|e| ProjectError::io(path, &e))
+}
+
+impl<'w> Project<'w> {
+    fn of(world: &'w World, code: Built<'w>, inputs: Inputs, catalog: CatalogCell<'w>) -> Project<'w> {
+        Project { world, code, inputs, catalog, configs: OnceCell::new() }
+    }
+
+    fn loading(world: &'w World, code: Built<'w>, inputs: Inputs, packs: Packs) -> Project<'w> {
+        Project::of(world, code, inputs, CatalogCell::Load(packs, Box::default()))
+    }
+
+    /// A command's level: at project level the repository of the working directory (11.36; git installed, 12.7),
+    /// at user level the bundled packs alone.
+    pub fn command(world: &'w World, code: Built<'w>, level: Level) -> Result<Project<'w>, ProjectError> {
+        Ok(Project::loading(world, code, Inputs::command(world, level)?, Packs::Level(BundledChecks::Trusted)))
+    }
+
+    /// A pack tool's (`forge pack validate | test | dump`, `forge internal`): the repository's packs inside one, the
+    /// bundled packs alone outside. `checked`: the bundled files are checked as the project's are (the pack tools
+    /// that report load issues); otherwise they are trusted (02.57).
+    pub fn pack_tool(world: &'w World, code: Built<'w>, checked: bool) -> Result<Project<'w>, ProjectError> {
+        let checks = if checked { BundledChecks::Full } else { BundledChecks::Trusted };
+        Ok(Project::loading(world, code, Inputs::pack_tool(world)?, Packs::Level(checks)))
+    }
+
+    /// `<dir>` as a packs directory beside the bundled packs (`forge pack validate <dir>`, 02.59).
+    pub fn packs_dir(world: &'w World, code: Built<'w>, dir: &Path) -> Project<'w> {
+        Project::loading(world, code, Inputs::none(), Packs::Dir(dir.to_path_buf()))
+    }
+
+    /// A hook's: the project of its call at project level (09 "Project of a call", resolved by the hook's scope),
+    /// else the user level's.
+    pub fn hook(
+        world: &'w World,
+        code: Built<'w>,
+        level: Level,
+        root: Option<&Path>,
+    ) -> Result<Project<'w>, ProjectError> {
+        Ok(Project::loading(world, code, Inputs::hook(level, root)?, Packs::Level(BundledChecks::Trusted)))
+    }
+
+    /// A pack test case's git repository at `dir` (04.84), over the test's catalog.
+    pub fn case(
+        world: &'w World,
+        code: Built<'w>,
+        catalog: &'w Catalog,
+        dir: &Path,
+    ) -> Result<Project<'w>, ProjectError> {
+        Ok(Project::of(world, code, Inputs::case(dir, Listing::Git)?, CatalogCell::Lent(catalog)))
+    }
+
+    /// A pack test case's directory at `dir` holding the files `written` and nothing else (a policy's or a
+    /// catalogue's case, 04.126, 05.106), over the test's catalog.
+    pub fn written_case(
+        world: &'w World,
+        code: Built<'w>,
+        catalog: &'w Catalog,
+        dir: &Path,
+        written: Vec<String>,
+    ) -> Result<Project<'w>, ProjectError> {
+        Ok(Project::of(world, code, Inputs::case(dir, Listing::Written(written))?, CatalogCell::Lent(catalog)))
+    }
+
+    /// What it is built from.
+    pub fn inputs(&self) -> &Inputs {
+        &self.inputs
+    }
+
+    /// The level.
+    pub(crate) fn level(&self) -> Level {
+        self.inputs.level
+    }
+
+    /// The repository root; `None` at user level and outside a repository.
+    pub fn root(&self) -> Option<&Path> {
+        self.inputs.root()
+    }
+
+    /// The packs: the bundled ones and the project's (or a packs directory), loaded once. Every load issue fails
+    /// it, the same for every asker (02.51–02.53).
+    pub fn catalog(&self) -> Result<&Catalog, ProjectError> {
+        match &self.catalog {
+            CatalogCell::Lent(c) => Ok(c),
+            CatalogCell::Load(packs, cell) => cell.get_or_init(|| self.load(packs)).as_ref().map_err(Clone::clone),
+        }
+    }
+
+    /// The issues of loading the packs: every warning when they load, every issue when they do not (02.58).
+    pub fn load_issues(&self) -> Result<Vec<Issue>, ProjectError> {
+        match self.catalog() {
+            Ok(c) => Ok(c.warnings().iter().cloned().collect()),
+            Err(ProjectError::Packs(issues)) => Ok(issues),
+            Err(e) => Err(e),
+        }
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "the Project is the one place the packs are loaded")]
+    fn load(&self, packs: &Packs) -> Result<Catalog, ProjectError> {
+        let (project, bundled_checks) = match (packs, self.root()) {
+            (Packs::Level(checks), Some(root)) => {
+                (FileTree::project(root).map_err(|e| ProjectError::io(root.join(".forge"), &e))?, *checks)
+            }
+            (Packs::Level(checks), None) => (FileTree::empty(), *checks),
+            (Packs::Dir(dir), _) => {
+                let shown = dir.to_string_lossy().into_owned();
+                (FileTree::packs_dir(dir, &shown).map_err(|e| ProjectError::io(dir, &e))?, BundledChecks::Full)
+            }
+        };
+        let load = Load { bundled: FileTree::bundled(), project, bundled_checks };
+        Catalog::load(&load, &self.code).map_err(|issues| ProjectError::Packs(issues.into_vec()))
+    }
+
+    #[expect(clippy::disallowed_methods, reason = "the Project is the one reader of forge.yaml and the personal file")]
+    fn configs(&self) -> Result<&Configs, ProjectError> {
+        let read = || {
+            let catalog = self.catalog()?;
+            let Some(root) = self.root() else {
+                return Ok(Configs {
+                    config: ProjectConfig::default(),
+                    personal: PersonalConfig::default(),
+                    config_exists: false,
+                });
+            };
+            let refused = |i: forge_packs::Issues| ProjectError::Refused(i.errors().cloned().collect());
+            let (config, config_exists) = match read_optional(&root.join(PROJECT_FILE))? {
+                Some(b) => (ProjectConfig::parse(catalog, PROJECT_FILE, &b).map_err(refused)?, true),
+                None => (ProjectConfig::default(), false),
+            };
+            let personal = match read_optional(&root.join(PERSONAL_FILE))? {
+                Some(b) => PersonalConfig::parse(catalog, PERSONAL_FILE, &b).map_err(refused)?,
+                None => PersonalConfig::default(),
+            };
+            Ok(Configs { config, personal, config_exists })
+        };
+        self.configs.get_or_init(read).as_ref().map_err(Clone::clone)
+    }
+
+    /// `forge.yaml` (the default when absent, and without a root).
+    pub fn config(&self) -> Result<&ProjectConfig, ProjectError> {
+        self.configs().map(|c| &c.config)
+    }
+
+    /// The personal file (the default when absent).
+    pub(crate) fn personal(&self) -> Result<&PersonalConfig, ProjectError> {
+        self.configs().map(|c| &c.personal)
+    }
+
+    /// Whether `forge.yaml` exists.
+    pub fn config_exists(&self) -> Result<bool, ProjectError> {
+        self.configs().map(|c| c.config_exists)
+    }
+
+    /// The ids of `forge.yaml` and the personal file that name nothing loaded (07.13).
+    pub fn unknown_ids(&self) -> Result<Vec<UnknownId>, ProjectError> {
+        let c = self.configs()?;
+        let project = c.config.notes.iter().map(|n| UnknownId::of(PROJECT_FILE, n));
+        Ok(project.chain(c.personal.notes.iter().map(|n| UnknownId::of(PERSONAL_FILE, n))).collect())
+    }
+
+    /// Stops on ids that name nothing (07.13: apply, diff and check exit 2 before anything else).
+    pub fn refuse_unknown_ids(&self) -> Result<(), ProjectError> {
+        let unknown = self.unknown_ids()?;
+        if unknown.is_empty() { Ok(()) } else { Err(ProjectError::UnknownIds(unknown)) }
+    }
+
+    /// Hands `f` the stages, each built at most once while `f` runs (decision 6: the plan borrows the facts and the
+    /// catalog, so they live in this frame and never outlive the Project).
+    pub fn with<'e, R>(&'e self, f: impl for<'s> FnOnce(&'s Stages<'s, 'e>) -> R) -> R {
+        let cells = Cells::default();
+        f(&Stages::new(self, &cells))
+    }
+
+    /// Whether the tool table still answers as it did when a plan was built from these inputs (09.20).
+    pub fn tools_same(&self, answers: &[ToolAnswer]) -> bool {
+        let Some(root) = self.root() else { return true };
+        self.catalog().is_ok_and(|catalog| {
+            let specs = ToolSpecs::from_catalog(catalog);
+            answers.iter().all(|a| {
+                forge_core::ids::ToolId::parse(&a.tool)
+                    .is_ok_and(|t| configured(&specs, root, &t, &a.unit) == a.configured)
+            })
+        })
+    }
+
+    /// The fingerprint of what the stages are built from (09.20): this Forge's version, `forge.yaml`, the personal
+    /// file and the project's packs and items (`.forge/`, Forge's own outputs aside) by their bytes, then the files
+    /// `also` names (shown as given) and the repository files `files`.
+    pub fn fingerprint(&self, also: &[(&str, &Path)], files: &BTreeSet<&String>) -> String {
+        let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
+        for (shown, path) in also {
+            add_file(&mut text, shown, path);
+        }
+        if let Some(root) = self.root() {
+            add_file(&mut text, PROJECT_FILE, &root.join(PROJECT_FILE));
+            add_file(&mut text, PERSONAL_FILE, &root.join(PERSONAL_FILE));
+            let forge = root.join(".forge");
+            if let Ok(rd) = std::fs::read_dir(&forge) {
+                let mut dirs: Vec<PathBuf> = rd
+                    .flatten()
+                    .map(|e| e.path())
+                    .filter(|p| p.file_name().is_none_or(|n| !OUTPUT_DIRS.iter().any(|o| n == *o)))
+                    .collect();
+                dirs.sort();
+                for d in dirs {
+                    if d.is_dir() {
+                        add_tree(&mut text, root, &d);
+                    } else {
+                        let shown = d.strip_prefix(root).unwrap_or(&d).to_string_lossy().into_owned();
+                        add_file(&mut text, &shown, &d);
+                    }
+                }
+            }
+            for p in files {
+                add_file(&mut text, p, &root.join(p));
+            }
+        }
+        Sha256Hex::of_bytes(text.as_bytes()).as_str().to_owned()
+    }
+}
+
+fn add_file(text: &mut String, shown: &str, path: &Path) {
+    let digest =
+        std::fs::read(path).map_or_else(|_| "absent".to_owned(), |b| Sha256Hex::of_bytes(&b).as_str().to_owned());
+    text.push_str(&format!("{shown}\t{digest}\n"));
+}
+
+fn add_tree(text: &mut String, root: &Path, dir: &Path) {
+    let Ok(rd) = std::fs::read_dir(dir) else {
+        return;
+    };
+    let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
+    entries.sort();
+    for p in entries {
+        let shown = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().into_owned();
+        if p.is_dir() {
+            add_tree(text, root, &p);
+        } else {
+            add_file(text, &shown, &p);
+        }
+    }
+}

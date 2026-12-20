@@ -8,7 +8,8 @@ how to work in the repository is in [`CONTRIBUTING.md`](CONTRIBUTING.md).
 
 Forge reads **packs**, learns the **project facts** of a repository, works out which packs and items apply where,
 and then applies that plan (`forge apply`), runs rules on a change (`forge check`, the hooks), or answers a hook.
-Each of these is the same pipeline. Each stage is one value, built by one function in one crate:
+Each of these is the same pipeline. Each stage is one value, built by one function in one crate; `forge-project`
+assembles Catalog, ProjectFacts and Plan for every caller (a command, a hook, a pack tool), each at most once:
 
 ```
 Wire ─► Catalog ─► ProjectFacts ─► Activation ─► Plan ─► Run ─► Disposition ─► Output
@@ -53,9 +54,10 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 | 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). | |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
-| 5 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
+| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions), each built at most once in one scope (`Project::with`); one error type for all of them. | The only crate that assembles the stages; it re-exports their types, never their builders. |
+| 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
 | — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
-| 6 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
+| 7 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
 | — | `forge-tests` | The behaviour suite. | Only the binary and the hook protocol. |
 
 ## Invariants
@@ -72,6 +74,10 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 7. Hook decision code is pure: it returns a response and effects; the runtime performs the effects. Claude Code's
    tool names, hook JSON and transcript are known only in forge-app's `host` module.
 8. No compatibility code. No unit tests or doctests in library crates: behaviour is tested through the binary.
+9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
+   `PersonalConfig::parse`, `Decisions::new`, `ProjectFacts::gather`/`user_level` and `Plan::build` are called
+   there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
+   `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model).
 
 ## Design rules
 

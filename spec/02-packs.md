@@ -114,7 +114,7 @@
 
 ### `forge pack validate`
 
-- **02.58** `forge pack validate` loads the bundled and project packs, prints every load issue and every warning, and exits 1 if and only if a load issue exists.
+- **02.58** `forge pack validate` loads the bundled and project packs, prints every load issue and every warning, and exits 1 if and only if a load issue exists. Outside a git repository the pack commands (`validate`, `test`, `dump`) load the bundled packs alone; without git or a working directory they stop as a project-level command does (12.7).
 - **02.59** `forge pack validate <dir>` validates `<dir>` as a packs directory added to the bundled packs, laid out as `.forge/packs/`.
 - **02.60** A warning (a content lint of chapters 04 and 05) never stops a command; a rule without `tests` is a load issue (04.82).
 - **02.61** `forge pack validate --json` prints one JSON object per issue with `file`, `pointer`, `severity` and `message`.
