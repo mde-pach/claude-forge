@@ -42,7 +42,7 @@ pub(super) struct View {
     /// Its slot while its project loads.
     pub(super) loading: Vec<String>,
     /// What its supervision said.
-    pub(super) notes: Vec<String>,
+    pub(super) notes: Vec<forge_core::output::Note>,
 }
 
 /// An instance's state, as the connections read it.
@@ -118,7 +118,7 @@ impl Shared {
             s.servers.extend(view.servers.iter().map(|(k, v)| (named(k), v.clone())));
             s.failed.extend(view.failed.iter().map(|(k, v)| (named(k), v.clone())));
             s.loading.extend(view.loading.iter().map(named));
-            s.notes.extend(view.notes.iter().filter(|n| !s.notes.contains(n)).cloned().collect::<Vec<_>>());
+            view.notes.iter().for_each(|n| forge_core::output::record(&mut s.notes, n.clone()));
         }
         Some(s)
     }

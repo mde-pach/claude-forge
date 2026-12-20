@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use std::time::Duration;
 
 use forge_core::ids::ToolId;
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{Note, NoteKind};
 use forge_core::world::proc::{ExitStatus, Invocation, Proc};
 
 use crate::output::ToolOutput;
@@ -82,7 +82,7 @@ impl RunFailure {
             RunFailure::CouldNotStart { tool, .. } => (NoteKind::MissingTool, tool),
             RunFailure::Killed { tool, .. } | RunFailure::TimedOut { tool, .. } => (NoteKind::ForgeFailure, tool),
         };
-        Note::new(kind, self.to_string()).about(NoteSubject::Tool(tool.clone()))
+        Note::new(kind, self.to_string()).about(tool)
     }
 }
 

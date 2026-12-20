@@ -44,5 +44,5 @@ pub(super) fn untold(ctx: &Ctx<'_>) -> (Option<String>, Option<Effect>) {
     if fresh.is_empty() {
         return (None, None);
     }
-    (Some(fresh.join("\n\n")), Some(Effect::NormsTold(fresh)))
+    (forge_core::text::paragraphs(&fresh), Some(Effect::NormsTold(fresh)))
 }

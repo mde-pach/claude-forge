@@ -254,7 +254,7 @@ fn s08_6_j_the_full_report_lists_no_no_increase_match() {
     // what the project already has is not a finding: the rule holds what a change does (08.28)
     run.success();
     assert!(run.findings_of(RULE).is_empty(), "{run:?}");
-    assert!(run.notes().iter().any(|n| n["rule"] == RULE && n["kind"] == "not-applicable"), "{run:?}");
+    assert!(run.notes().iter().any(|n| n["about"] == RULE && n["kind"] == "not-applicable"), "{run:?}");
 }
 
 #[test]

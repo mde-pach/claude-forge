@@ -10,9 +10,7 @@ use std::path::PathBuf;
 use forge_packs::Catalog;
 use forge_packs::model::code::{Builtin, kind};
 use forge_sdk::Registry;
-use forge_sdk::action::{
-    ActionRequest, ActionResponse, Candidate, Coverage, Location, Note, NoteKind, Nowhere, Severity,
-};
+use forge_sdk::action::{ActionRequest, ActionResponse, Candidate, Coverage, Location, Nowhere, Severity};
 
 pub use tests::{ApprovedTests, TestBlocks, TestEdit, TestEditKind};
 
@@ -138,10 +136,4 @@ fn at_file(file: &str, message: String, severity: Severity) -> Candidate {
 /// A candidate about no file.
 fn nowhere(message: String, severity: Severity) -> Candidate {
     Candidate { location: Location::Nowhere(Nowhere::Nowhere), message, code: None, severity }
-}
-
-/// A `forge-failure` answer (08.60).
-fn failed(text: String) -> ActionResponse {
-    ActionResponse::ran(Vec::new(), forge_sdk::action::Attribution::SelfAttributed)
-        .with_note(Note { kind: NoteKind::ForgeFailure, text })
 }

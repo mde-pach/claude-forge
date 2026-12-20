@@ -4,7 +4,7 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use forge_core::ids::RuleId;
-use forge_core::output::{Note, NoteKind, NoteSubject, Output};
+use forge_core::output::{Note, NoteKind, Output};
 use forge_packs::model::items::Phase;
 
 use super::{Check, Planned, RunResult, Steps};
@@ -39,13 +39,13 @@ impl<'c> Check<'_, '_, 'c> {
             if let RuleRun::Skipped(Skip::NeedsTypeService(why)) = &done.run {
                 untyped.entry(why.clone()).or_default().insert(job.rule.id.clone());
             } else if let RuleRun::Skipped(skip) = &done.run
-                && let Some(n) = skip.note(&job.rule.id)
+                && !skip.is_silent()
             {
-                output.note(n);
+                output.note(skip.note(&job.rule.id));
             }
-            // Every note a rule run gives is about its rule (06.30, 08.33), whatever its action named.
+            // A note a rule run gives about no item is about its rule (06.30, 08.33); pack code may name another.
             for n in &mut done.notes {
-                n.subject = Some(NoteSubject::Rule(job.rule.id.clone()));
+                n.about.get_or_insert_with(|| (&job.rule.id).into());
                 output.note(n.clone());
             }
             if let RuleRun::Ran(Ran::Found(cands)) = &done.run {
@@ -60,21 +60,13 @@ impl<'c> Check<'_, '_, 'c> {
             });
         }
         for (why, rules) in untyped {
-            let rules: Vec<&str> = rules.iter().map(RuleId::as_str).collect();
-            output.note(Note::new(
-                NoteKind::NotEnforced,
-                format!(
-                    "not enforced: the type service is not available ({why}); the rules whose matches need it are not \
-                     checked: {}",
-                    rules.join(", ")
-                ),
-            ));
+            output.note(crate::outcome::untyped(&why, &rules));
         }
         let checked: BTreeSet<RuleId> =
             records.iter().filter(|r| r.run.counts_as_checked()).map(|r| r.rule.clone()).collect();
         let not_applicable = not_applicable(&records);
         for id in &not_applicable {
-            output.note(Note::new(NoteKind::NotApplicable, NOT_APPLICABLE).about(NoteSubject::Rule(id.clone())));
+            output.note(Note::new(NoteKind::NotApplicable, NOT_APPLICABLE).about(id));
         }
         let settlement = self.settle(policy, runs);
         // The findings that block, then the advice the policy shows (11.25), each in run order.
@@ -168,7 +160,7 @@ fn elsewhere(policy: &RunPolicy, phase: Option<Phase>, cands: &mut Vec<Candidate
     if !only_elsewhere {
         return;
     }
-    let about = NoteSubject::Rule(job.rule.id.clone());
+    let about = &job.rule.id;
     match (policy.elsewhere, traits(phase).elsewhere) {
         (Elsewhere::AllCount, _) | (_, BaseComparison::None) => {}
         (Elsewhere::Dropped, _) => cands.clear(),

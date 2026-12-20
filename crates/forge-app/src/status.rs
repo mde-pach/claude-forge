@@ -140,8 +140,8 @@ pub fn explain(ctx: &Context<'_>, target: Target, id: &str, render: Render) -> R
     };
     let p = provenance(&loaded.catalog, id).ok_or_else(|| AppError::UnknownId(id.to_owned()))?;
     let text = p.file.read(loaded.root.as_deref()).unwrap_or_default();
-    let report =
-        analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, HookNotes::Leave, &crate::audit::run(&a))))?.about(id);
+    let report = analyse(ctx, &loaded, READ_ONLY, |a| Ok(report_of(&a, HookNotes::Leave, &crate::audit::run(&a))))?
+        .about(id, ctx.launcher);
     print_file(ctx, p, &text, Some(&report), render)?;
     Ok(Exit::Done)
 }

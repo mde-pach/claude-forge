@@ -138,7 +138,8 @@ pub enum Decision {
 pub enum Refusal {
     /// `forge apply --upgrade` with an installed version older than the pin (spec 12.40).
     #[error(
-        "this project pins Forge {pinned}, newer than the installed {installed}; update Forge first (forge self update)"
+        "this project pins Forge {pinned}, newer than the installed {installed}; update Forge first ({} self update)",
+        forge_core::PROGRAM
     )]
     PinNewerThanInstalled {
         /// The pinned version.

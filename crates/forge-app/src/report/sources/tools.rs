@@ -6,7 +6,7 @@ use std::collections::{BTreeMap, BTreeSet};
 use forge_packs::model::items::Action;
 use forge_packs::model::support::Tool;
 use forge_tools::Unavailable;
-use forge_tools::ops::{OpCall, Refusal, bind_resolved};
+use forge_tools::ops::{OpCall, bind_resolved};
 
 use super::Sources;
 use crate::report::{MissingTool, PinLine, ReplacedTool, ToolsSection};
@@ -69,31 +69,8 @@ impl Sources<'_, '_, '_> {
     /// release cannot do the operation.
     fn cannot(&self, call: &OpCall, dir: &str) -> Option<String> {
         match self.table.get(&call.tool, dir)? {
-            Ok(resolved) => match bind_resolved(self.specs, resolved.clone(), call) {
-                Err(Refusal::Unavailable(Unavailable::NotCovered { tool, version, oldest })) => {
-                    Some(covered_line(&tool, &version, oldest.as_ref()))
-                }
-                Err(Refusal::Cannot { tool, version, op, need }) => {
-                    let need = need.map(|n| format!(" (it needs {tool} {n} or later)")).unwrap_or_default();
-                    Some(format!("{tool} {version} cannot {op}{need}"))
-                }
-                _ => None,
-            },
-            Err(Unavailable::NotCovered { tool, version, oldest }) => {
-                Some(covered_line(tool, version, oldest.as_ref()))
-            }
-            Err(_) => None,
+            Ok(resolved) => bind_resolved(self.specs, resolved.clone(), call).err()?.version_problem(),
+            Err(u) => u.version_problem(),
         }
-    }
-}
-
-fn covered_line(
-    tool: &forge_core::ids::ToolId,
-    version: &impl std::fmt::Display,
-    oldest: Option<&impl std::fmt::Display>,
-) -> String {
-    match oldest {
-        Some(o) => format!("{tool} {version}: no Forge tool file covers it (Forge drives {tool} {o} and later)"),
-        None => format!("{tool} {version}: no Forge tool file covers it"),
     }
 }

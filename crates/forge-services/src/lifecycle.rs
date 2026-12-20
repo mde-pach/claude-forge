@@ -6,7 +6,7 @@
 use std::collections::VecDeque;
 use std::time::Duration;
 
-use forge_core::output::{Note, NoteKind};
+use forge_core::output::{Note, NoteKind, record};
 use forge_core::world::clock::Clock;
 use serde::{Deserialize, Serialize};
 
@@ -103,7 +103,7 @@ pub struct Supervisor {
     label: String,
     /// What its steps said for the person (06.118), the newest last: `forge status` shows them.
     #[serde(default)]
-    notes: Vec<String>,
+    notes: Vec<Note>,
 }
 
 /// What performs a supervisor's effects.
@@ -169,8 +169,7 @@ impl Supervisor {
         self.state = next;
         for e in &effects {
             if let Effect::Note(n) = e {
-                self.notes.retain(|t| *t != n.text);
-                self.notes.push(n.text.clone());
+                record(&mut self.notes, n.clone());
             }
         }
         let extra = self.notes.len().saturating_sub(policy.notes_kept);
@@ -205,7 +204,7 @@ impl Supervisor {
     }
 
     /// What its steps said for the person, the newest last.
-    pub fn notes(&self) -> &[String] {
+    pub fn notes(&self) -> &[Note] {
         &self.notes
     }
 

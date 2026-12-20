@@ -472,7 +472,7 @@ fn s05_82_a_setup_waits_for_the_packages_the_project_does_not_declare_and_forge_
         .success()
         .stderr_has("acme/add-ruff: waiting for development dependencies: ruff>=")
         .stderr_has(
-            "add them where this project keeps its development dependencies, install them, then run forge apply",
+            "add them where this project keeps its development dependencies, install them, then run claude-forge apply",
         );
 
     p.assert_file_eq("pyproject.toml", PYPROJECT).assert_absent("conf.toml");

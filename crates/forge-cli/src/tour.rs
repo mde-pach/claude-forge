@@ -557,8 +557,10 @@ impl Screen {
             Row::Rule(i, j) => {
                 let r = &self.packs[i].rules[j];
                 let mut lines = vec![Line::raw(r.description.clone()), Line::raw("")];
-                lines
-                    .push(Line::from(vec![Span::styled("More   ", dim), Span::raw(format!("forge explain {}", r.id))]));
+                lines.push(Line::from(vec![
+                    Span::styled("More   ", dim),
+                    Span::raw(format!("{} explain {}", forge_core::PROGRAM, r.id)),
+                ]));
                 if r.new {
                     lines.push(Line::styled("New since the last apply", Style::new().fg(Color::Yellow)));
                 }

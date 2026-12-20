@@ -51,7 +51,7 @@ impl CapabilityMemory {
     /// What SessionStart gives again after a compaction: the capabilities given in the current turn, as the agent
     /// read them (05.54); `None` when none was.
     pub fn after_compaction(&self) -> Option<String> {
-        (!self.turn.is_empty()).then(|| self.turn.join("\n\n"))
+        forge_core::text::paragraphs(&self.turn)
     }
 }
 
@@ -124,7 +124,7 @@ pub fn at_trigger(
     let mut outcome = TriggerOutcome::default();
     let fired = scope.triggers.fire(call, &memory.triggers);
     let mut next = CapabilityMemory { triggers: fired.memory, ..memory.clone() };
-    let request = fired.requests.iter().map(|r| r.text.as_str()).collect::<Vec<_>>().join("\n\n");
+    let request = forge_core::text::paragraphs(fired.requests.iter().map(|r| r.text.as_str())).unwrap_or_default();
     let candidates = scope.capabilities.candidates(&memory.given);
     let selector = match scope.selector {
         SelectorHere::On(s) if !request.is_empty() && !candidates.is_empty() => s,

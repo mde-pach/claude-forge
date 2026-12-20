@@ -115,7 +115,7 @@ fn s12_26_the_note_when_the_installed_version_runs_instead() {
     let v = running_version(&p);
     let run = p.forge_cmd().args(["status"]).env("FORGE_NO_DOWNLOAD", "1").run();
     let want = format!(
-        "This project pins Forge 0.0.1, which is not downloaded yet, so Forge {v} ran instead. The download did not happen: downloads are turned off. Run `forge apply` to get it now."
+        "This project pins Forge 0.0.1, which is not downloaded yet, so Forge {v} ran instead. The download did not happen: downloads are turned off. Run `claude-forge apply` to get it now."
     );
     assert!(run.output().contains(&want), "{run:?}");
 }
@@ -127,7 +127,7 @@ fn s12_27_a_cached_binary_of_another_version() {
     let v = running_version(&p);
     let run = p.forge(["status"]);
     let want = format!(
-        "The cached Forge 0.0.1 binary reports version {v}, so it ran as {v}. Delete it and run `forge apply` to download it again."
+        "The cached Forge 0.0.1 binary reports version {v}, so it ran as {v}. Delete it and run `claude-forge apply` to download it again."
     );
     assert!(run.output().contains(&want), "{run:?}");
 }
@@ -149,7 +149,7 @@ fn s12_29_an_unreadable_lock() {
     p.file("forge.lock", "forge = 12\n");
     let run = p.forge(["status"]);
     assert!(
-        run.output().contains(". The installed Forge version ran instead; fix forge.lock or run `forge apply`."),
+        run.output().contains(". The installed Forge version ran instead; fix forge.lock or run `claude-forge apply`."),
         "{run:?}"
     );
     assert!(!launched(&run));

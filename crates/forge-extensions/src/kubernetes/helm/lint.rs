@@ -8,7 +8,7 @@ use forge_sdk::action::{ActionResponse, Attribution, Candidate, Downloads, Locat
 use forge_sdk::tools::{RunDir, ToolCall, ToolFinding};
 
 use crate::support::text::{ancestors, dir_of};
-use crate::support::{Answer, Call, ExtError, candidate, note, regex};
+use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The role of chart manifests (`Chart.yaml`): a chart is the directory holding one.
 const CHARTS: &str = "helm-charts";
@@ -88,7 +88,7 @@ fn lint(call: &Call<'_>, chart: &str, found: &mut Found) -> Result<(), ExtError>
                 resource(call, chart, &d, found);
             }
         }
-        Downloads::Forbidden => found.notes.push(note(
+        Downloads::Forbidden => found.notes.push(Note::new(
             NoteKind::NotEnforced,
             format!("{chart}: helm template not validated: kubeconform downloads its schemas, and this run downloads nothing"),
         )),
@@ -114,10 +114,12 @@ fn resource(call: &Call<'_>, chart: &str, d: &ToolFinding, found: &mut Found) {
                     ),
                 );
             } else {
-                found.notes.push(note(NoteKind::NotEnforced, format!("{chart}: no schema for {kind} ({version})")));
+                found
+                    .notes
+                    .push(Note::new(NoteKind::NotEnforced, format!("{chart}: no schema for {kind} ({version})")));
             }
         }
-        "statusError" if msg.starts_with("failed downloading schema") => found.notes.push(note(
+        "statusError" if msg.starts_with("failed downloading schema") => found.notes.push(Note::new(
             NoteKind::Machine,
             format!("{chart}: the schema for {kind} could not be downloaded (offline?)"),
         )),

@@ -115,7 +115,7 @@ fn s12_40_apply_upgrade_pins_the_installed_version() {
     assert_eq!(
         run.stderr.lines().last().unwrap_or_default(),
         format!(
-            "forge: this project pins Forge 999.0.0, newer than the installed {v}; update Forge first (forge self update)"
+            "forge: this project pins Forge 999.0.0, newer than the installed {v}; update Forge first (claude-forge self update)"
         )
     );
 }

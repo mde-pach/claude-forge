@@ -640,3 +640,39 @@ fn copy_replacing_replaces_on_bytes(#[case] content: &[u8], #[case] want: &[u8])
     forge_core::fs::copy_replacing(&src, &dst, texts).expect("copied");
     assert_eq!(std::fs::read(&dst).expect("read"), want);
 }
+
+// ----- notes (11 Formats `<note>`, 11.10) and text parts (09 Formats, "Responses") -----
+
+#[test]
+fn s11_a_note_has_one_json_form_read_back_whole() {
+    use forge_core::ids::RuleId;
+    use forge_core::output::{NextBy, Note, NoteKind};
+    let rule = RuleId::parse("acme/no-todo").expect("a rule id");
+    let note = Note::new(NoteKind::MissingTool, "skipped: gg is not installed").about(&rule).next(NextBy::Person, "x");
+    let v = serde_json::to_value(&note).expect("a note is JSON");
+    assert_eq!(
+        v,
+        json!({"kind": "missing-tool", "about": "acme/no-todo", "text": "skipped: gg is not installed", "next": {"by": "person", "say": "x"}})
+    );
+    assert_eq!(serde_json::from_value::<Note>(v).expect("read back"), note);
+    let bare = serde_json::to_value(Note::new(NoteKind::Machine, "m")).expect("a note is JSON");
+    assert_eq!(bare, json!({"kind": "machine", "about": null, "text": "m"}));
+}
+
+#[test]
+fn s11_10_a_note_recorded_again_is_once_and_the_newest() {
+    use forge_core::output::{Note, NoteKind, record};
+    let mut notes = Vec::new();
+    for text in ["a", "b", "a"] {
+        record(&mut notes, Note::new(NoteKind::Machine, text));
+    }
+    let texts: Vec<&str> = notes.iter().map(|n| n.text.as_str()).collect();
+    assert_eq!(texts, ["b", "a"]);
+}
+
+#[test]
+fn s09_parts_are_joined_by_one_blank_line_blank_ones_dropped() {
+    use forge_core::text::paragraphs;
+    assert_eq!(paragraphs(["a", "  ", "b"]), Some("a\n\nb".to_owned()));
+    assert_eq!(paragraphs(["", " \n"]), None);
+}

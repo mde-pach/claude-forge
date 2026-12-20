@@ -145,7 +145,7 @@ pub struct Status {
     pub answered: u64,
     /// What its supervision said for the person since it started (restarts, giving up: 06.118).
     #[serde(default)]
-    pub notes: Vec<String>,
+    pub notes: Vec<forge_core::output::Note>,
 }
 
 /// An answer (06 Formats).

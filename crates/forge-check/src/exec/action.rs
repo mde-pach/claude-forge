@@ -11,7 +11,7 @@ mod tool;
 use std::path::Path;
 use std::time::Duration;
 
-use forge_core::output::{Finding, Note, NoteKind, NoteSubject};
+use forge_core::output::{Finding, Note, NoteKind};
 use forge_packs::model::items::Action;
 use forge_sdk::action::Attribution;
 
@@ -170,8 +170,10 @@ fn shared_run(
     own
 }
 
-fn failure(job: &Job<'_>, text: String) -> Note {
-    Note::new(NoteKind::ForgeFailure, text).about(NoteSubject::Rule(job.rule.id.clone()))
+/// The `forge-failure` note of a rule run Forge could not finish (08.33, 08.60): about the rule, so its text never
+/// names it again.
+pub(crate) fn failure(job: &Job<'_>, text: String) -> Note {
+    Note::new(NoteKind::ForgeFailure, text).about(&job.rule.id)
 }
 
 /// A path a tool printed, as the repository's: absolute ones under the tree made relative, relative ones joined to

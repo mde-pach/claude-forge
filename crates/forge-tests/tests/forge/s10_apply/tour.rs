@@ -89,7 +89,7 @@ fn s10_81_space_lists_a_packs_rules_each_with_its_description() {
     let p = tree();
     let mut t = tour(&p);
     t.press(&[Key::Space]).expect_screen("• no-todo");
-    t.press(&[Key::Down]).expect_screen("forge explain t/no-todo").expect_screen("Follows t (project).");
+    t.press(&[Key::Down]).expect_screen("claude-forge explain t/no-todo").expect_screen("Follows t (project).");
     t.press(&[Key::Space]).expect_screen("space shows them under the pack");
     assert!(!t.screen().contains("• no-todo"), "the rules are still listed:\n{}", t.screen());
 }

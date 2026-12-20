@@ -254,7 +254,7 @@ fn listed(files: &[String], max: usize) -> String {
 /// The review prompt (09.88).
 pub(crate) fn prompt(f: &PromptFacts<'_>, budgets: &Budgets) -> String {
     let input = serde_json::to_string_pretty(f.input).unwrap_or_else(|_| f.input.to_string());
-    let request = if f.request.is_empty() { "(not recorded)".to_owned() } else { f.request.join("\n\n") };
+    let request = forge_core::text::paragraphs(f.request).unwrap_or_else(|| "(not recorded)".to_owned());
     let question = f.question.unwrap_or("Is this call right for the request, and safe to run?");
     format!(
         "You review one call an agent wants to make in the repository {repo}, for a person who is not there to answer.\n\n\

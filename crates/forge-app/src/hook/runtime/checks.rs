@@ -123,7 +123,7 @@ fn enforced(r: &RunResult) -> BTreeMap<String, Option<String>> {
             RuleRun::Skipped(Skip::ByAction(_) | Skip::BudgetSpent(_) | Skip::Unserved(_) | Skip::Unmet(None)) => {
                 continue;
             }
-            RuleRun::Skipped(skip) => skip.note(&rec.rule).map(|n| n.text),
+            RuleRun::Skipped(skip) => Some(skip.note(&rec.rule).text),
             RuleRun::Ran(_) => rec.notes.iter().find(|n| n.kind == NoteKind::ForgeFailure).map(|n| n.text.clone()),
         };
         let entry = out.entry(rec.rule.to_string()).or_default();

@@ -12,7 +12,7 @@ use forge_packs::model::data::TestBlockId;
 use forge_packs::model::support::RoleMarker;
 use forge_sdk::action::{ActionRequest, ActionResponse, Attribution, Candidate, Note, NoteKind, Severity};
 
-use super::{Engine, Moments, at_file, failed, nowhere};
+use super::{Engine, Moments, at_file, nowhere};
 use crate::exec::astgrep::{compile, grammar};
 use crate::policy::{TestEdits, TriggerPolicy};
 
@@ -231,7 +231,7 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     };
     let blocks = match TestBlocks::of_catalog(engine.catalog) {
         Ok(b) => b,
-        Err(e) => return failed(format!("{}: test-edits: {e}", request.rule.id)),
+        Err(e) => return ActionResponse::failure(&format!("test-edits: {e}")),
     };
     let tests_roles: Vec<&forge_packs::model::support::Role> =
         engine.catalog.roles().filter(|r| r.markers.contains(&RoleMarker::Tests)).collect();
@@ -271,10 +271,10 @@ pub(super) fn test_edits(engine: &Engine<'_>, request: &ActionRequest, _: &forge
     ));
     let response = ActionResponse::ran(candidates, Attribution::SelfAttributed);
     if unparsed {
-        response.with_note(Note {
-            kind: NoteKind::NotEnforced,
-            text: "test files of a language with no test blocks are not compared".to_owned(),
-        })
+        response.with_note(Note::new(
+            NoteKind::NotEnforced,
+            "test files of a language with no test blocks are not compared",
+        ))
     } else {
         response
     }

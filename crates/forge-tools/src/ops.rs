@@ -9,7 +9,7 @@ use std::sync::Arc;
 use std::time::Duration;
 
 use forge_core::ids::ToolId;
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{Note, NoteKind};
 use forge_core::template;
 use forge_core::version::Version;
 use forge_core::world::proc::Invocation;
@@ -82,6 +82,19 @@ impl Refusal {
         }
     }
 
+    /// The version problem it is, as `forge apply` and `forge status` list it (06.42): its note's text without
+    /// `not enforced: `, for a version no tool file covers or a release that cannot do the operation.
+    pub fn version_problem(&self) -> Option<String> {
+        match self {
+            Refusal::Unavailable(u) => u.version_problem(),
+            Refusal::Cannot { tool, version, op, need } => Some(match need {
+                Some(n) => format!("{tool} {version} cannot {op} (it needs {tool} {n} or later)"),
+                None => format!("{tool} {version} cannot {op}"),
+            }),
+            Refusal::CodeTooNew { .. } | Refusal::NoOperation { .. } => None,
+        }
+    }
+
     /// The one note it gives.
     pub fn note(&self) -> Note {
         match self {
@@ -95,13 +108,7 @@ impl fmt::Display for Refusal {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Refusal::Unavailable(u) => u.fmt(f),
-            Refusal::Cannot { tool, version, op, need } => {
-                write!(f, "not enforced: {tool} {version} cannot {op}")?;
-                if let Some(n) = need {
-                    write!(f, " (it needs {tool} {n} or later)")?;
-                }
-                Ok(())
-            }
+            Refusal::Cannot { .. } => write!(f, "not enforced: {}", self.version_problem().unwrap_or_default()),
             Refusal::CodeTooNew { tool, code, since, version } => {
                 write!(f, "{code} needs {tool} ≥ {since}; this project has {version}")
             }
@@ -193,7 +200,7 @@ pub struct UsageError {
 impl UsageError {
     /// Its `not-enforced` note.
     pub fn note(&self) -> Note {
-        Note::new(NoteKind::NotEnforced, self.to_string()).about(NoteSubject::Tool(self.tool.clone()))
+        Note::new(NoteKind::NotEnforced, self.to_string()).about(&self.tool)
     }
 }
 

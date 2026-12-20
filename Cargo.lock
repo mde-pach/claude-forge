@@ -852,6 +852,7 @@ dependencies = [
  "rstest",
  "rustix",
  "saphyr-parser",
+ "schemars",
  "serde",
  "serde_json",
  "sha2",

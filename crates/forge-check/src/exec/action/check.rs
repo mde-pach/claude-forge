@@ -2,7 +2,7 @@
 
 use std::time::Duration;
 
-use forge_core::output::{Finding, Note, NoteKind, NoteSubject, Severity};
+use forge_core::output::{Finding, Note, NoteKind, Severity};
 use forge_packs::model::items::{Action, RunCheck};
 use forge_sdk::action::Attribution;
 
@@ -51,8 +51,9 @@ pub(crate) fn run_check(exec: &Exec<'_>, job: &Job<'_>, check: &RunCheck, mode: 
         Ended::NothingToRead if candidates.is_empty() => RuleRun::Ran(Ran::Clean),
         Ended::NothingToRead => RuleRun::Ran(Ran::Found(candidates)),
         Ended::Skipped(skip) => RuleRun::Skipped(skip),
+        // a tool's failure in a rule run is about the rule (08.33)
         Ended::Failed(note) => {
-            done.notes.push(note);
+            done.notes.push(note.about(&job.rule.id));
             RuleRun::Ran(Ran::Clean)
         }
         Ended::TimedOut { after, output } => {
@@ -142,7 +143,7 @@ impl Judge<'_> {
             (_, _, true) => RuleRun::Ran(Ran::Clean),
             (Reading::Plain, false, false) => {
                 let note = Note::new(NoteKind::NotEnforced, "ok: only warnings");
-                done.notes.push(note.about(NoteSubject::Rule(self.job.rule.id.clone())));
+                done.notes.push(note.about(&self.job.rule.id));
                 RuleRun::Ran(Ran::OnlyWarnings)
             }
             (_, _, false) if candidates.iter().all(|c| forge_file(&c.finding)) => RuleRun::Ran(Ran::OnlyForgeFiles),

@@ -10,11 +10,11 @@
 //! changed, for the whole project, and otherwise when import-linter run on the tree as it was at the base did not
 //! report it. Every chain that counts fails the check: the contracts are the project's declared architecture.
 
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, ConfigPlace, Location, NoteKind, Nowhere};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, ConfigPlace, Location, Note, NoteKind, Nowhere};
 use forge_sdk::tools::{Passed, RunDir, ToolCall};
 
 use super::whole::{Located, base_tree, role_dirs, touches};
-use crate::support::{Answer, Call, ExtError, candidate, note, regex};
+use crate::support::{Answer, Call, ExtError, candidate, regex};
 
 /// The tool.
 const TOOL: &str = "lint-imports";
@@ -124,7 +124,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
         return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed));
     }
     let Some(broken) = report(&out).filter(|_| out.exited_with(&[EXIT_BROKEN])) else {
-        return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed).with_note(note(
+        return Ok(ActionResponse::ran(Vec::new(), Attribution::SelfAttributed).with_note(Note::new(
             NoteKind::ForgeFailure,
             format!("not checked: {TOOL} could not run ({})", out.failure()),
         )));
@@ -157,7 +157,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
                 "the import-linter contract `{contract}` is broken: {text}. Remove those imports; the contracts are the project's, change them only if the user asks."
             )));
         } else if let Err(why) = &before {
-            notes.push(note(
+            notes.push(Note::new(
                 NoteKind::NotEnforced,
                 format!(
                     "not checked: the import-linter contract `{contract}` is broken naming no import ({text}), and the base could not be checked to tell whether the change broke it: {why}"

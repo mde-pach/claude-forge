@@ -93,7 +93,7 @@ fn s06_108_a_code_the_config_switches_off_is_unsatisfied() {
     eval_audit_is(
         &status,
         "unsatisfied",
-        "S307 not on at a level that blocks in the config ruff runs with here: the project's config switches it off, or does not include Forge's settings (forge apply says what to change)",
+        "S307 not on at a level that blocks in the config ruff runs with here: the project's config switches it off, or does not include Forge's settings (claude-forge apply says what to change)",
     );
 }
 

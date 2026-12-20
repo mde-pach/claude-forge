@@ -14,6 +14,12 @@ pub use forge_tools::provision::Progress;
 #[error("stdout is closed")]
 pub struct StdoutClosed;
 
+/// `text` as the person reads it on stderr (11.13): `forge: ` before each of its lines, the lines joined by newlines.
+/// The one form of a line told to the person: the terminal's lines and questions, and an ask's rule line (09.81).
+pub fn person_text(text: &str) -> String {
+    text.lines().map(|l| format!("forge: {l}")).collect::<Vec<_>>().join("\n")
+}
+
 /// Where a use case's words go.
 pub trait Out: Sync {
     /// Writes `text` to stdout as it is (a report, a capability's text, JSON).
@@ -22,11 +28,12 @@ pub trait Out: Sync {
     /// Writes one line for the person on stderr; the port puts `forge: ` before it (11.13).
     fn tell(&self, line: &str);
 
-    /// Writes a note on stderr as `forge: note: <note>` (11.8).
+    /// Writes a note on stderr (11.8, 11.40): `forge: note: <about>: <text>`, then its next step on the line under
+    /// it, `forge:   next: …`. The one form of a note a command other than a report command tells.
     fn note(&self, note: &Note) {
-        self.tell(&format!("note: {note}"));
-        if let Some(step) = &note.next {
-            self.tell(&format!("  {step}"));
+        match &note.next {
+            Some(step) => self.tell(&format!("note: {note}\n  {step}")),
+            None => self.tell(&format!("note: {note}")),
         }
     }
 }

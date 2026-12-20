@@ -6,14 +6,14 @@ use std::collections::BTreeMap;
 use ast_grep_config::{CombinedScan, GlobalRules, RuleConfig, SerializableRuleConfig};
 use ast_grep_core::tree_sitter::LanguageExt;
 use ast_grep_language::SupportLang;
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{NoteKind, record};
 use forge_packs::model::items::{AstGrep, TypeSpec, TypeTest};
 use forge_sdk::Grammars;
 use forge_sdk::types::{Binding, Match, OneOrMany, Question, Spec, Verdict};
 use serde_json::{Map, Value};
 
 use super::{Done, Exec, Job};
-use crate::outcome::{Ran, RuleRun, Skip};
+use crate::outcome::{Ran, RuleRun, Skip, not_checked};
 
 /// The grammars this build links (the `tree-sitter-*` features of this crate).
 const LINKED: [SupportLang; 4] = [SupportLang::Python, SupportLang::Tsx, SupportLang::TypeScript, SupportLang::Yaml];
@@ -187,11 +187,7 @@ fn typed(
             Verdict::Fails => {}
             // one note per reason (06.164: a package the server cannot import, said once for all its matches)
             Verdict::Unchecked { why } => {
-                let note = Note::new(NoteKind::NotEnforced, format!("not checked: {why}"))
-                    .about(NoteSubject::Rule(job.rule.id.clone()));
-                if !notes.contains(&note) {
-                    notes.push(note);
-                }
+                record(&mut notes, not_checked(NoteKind::NotEnforced, &why).about(&job.rule.id));
             }
         }
     }

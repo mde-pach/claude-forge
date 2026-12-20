@@ -264,9 +264,10 @@ fn waiting(setup: &Setup, packages: &[DevPackage]) -> String {
     let kind = setup.needs.as_ref().map_or(NeedRole::Dev, |n| n.role).words();
     let list: Vec<String> = packages.iter().map(|p| format!("{}{}", p.name, p.version)).collect();
     format!(
-        "{}: waiting for {kind}: {}; add them where this project keeps its {kind}, install them, then run forge apply",
+        "{}: waiting for {kind}: {}; add them where this project keeps its {kind}, install them, then run {} apply",
         setup.id,
-        list.join(", ")
+        list.join(", "),
+        forge_core::PROGRAM
     )
 }
 

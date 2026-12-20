@@ -59,7 +59,7 @@ pub enum NoDownload {
     #[error("downloads are turned off")]
     TurnedOff,
     /// This command never downloads (spec 12.25).
-    #[error("only `forge apply` and the session start download it")]
+    #[error("only `{} apply` and the session start download it", forge_core::PROGRAM)]
     NotThisCommand,
     /// The download failed.
     #[error("{0}")]
@@ -99,12 +99,13 @@ impl fmt::Display for LauncherNote {
                     Download::InBackground => write!(f, " Forge {pinned} is downloading in the background.")?,
                     Download::NotDone(why) => write!(f, " The download did not happen: {why}.")?,
                 }
-                f.write_str(" Run `forge apply` to get it now.")
+                write!(f, " Run `{} apply` to get it now.", forge_core::PROGRAM)
             }
             LauncherNote::CachedReportsOther { pinned, running } => write!(
                 f,
                 "The cached Forge {pinned} binary reports version {running}, so it ran as {running}. Delete it and run \
-                 `forge apply` to download it again."
+                 `{} apply` to download it again.",
+                forge_core::PROGRAM
             ),
             LauncherNote::CannotStart { path, error } => write!(
                 f,
@@ -112,7 +113,11 @@ impl fmt::Display for LauncherNote {
                 path.display()
             ),
             LauncherNote::BadLock(error) => {
-                write!(f, "{error}. The installed Forge version ran instead; fix forge.lock or run `forge apply`.")
+                write!(
+                    f,
+                    "{error}. The installed Forge version ran instead; fix forge.lock or run `{} apply`.",
+                    forge_core::PROGRAM
+                )
             }
         }
     }

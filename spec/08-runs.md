@@ -165,7 +165,8 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.29** A rule run is `skipped`, never failing, with its note, when: its tool is unavailable (the reason's note,
   06.29); its rule's machine-fact `when` does not hold (04.12); the budget ran out (`not
   checked: the run's time budget ran out after <n>s, before this check finished`); its action could not start (`not
-  checked: the check could not start (<why>)`); its pattern does not compile; the type service cannot answer its
+  checked: the check could not start (<why>)`); its pattern does not compile (the `forge-failure` note `not checked:
+  <why>`: Forge could not check it); the type service cannot answer its
   `where`: one note per reason for the rules it skips (`not enforced: the type service is not available (<why>); the
   rules whose matches need it are not checked: <rule>, <rule>…`, about no item). A run only asks the
   type service for the unit (`forge check` and the Stop hook start it first, 06.126), each question within the time the
@@ -186,7 +187,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 - **08.32** The rules counted as checked are those with at least one `ran` rule run; skipped and not-applicable runs
   are never counted as checked.
 - **08.33** A failure of Forge itself is a note of kind `forge-failure` about the rule and never fails a run: a shell
-  action that exits other than 0, 1 or 77, or is killed by a signal (`<rule>: the shell command exited <n> (<why>)`,
+  action that exits other than 0, 1 or 77, or is killed by a signal (`the shell command exited <n> (<why>)`, about the rule so its text does not name it again,
   `<n>` the status or the signal, `<why>` its output's last lines as 06.73 reads them without `errors`), a tool operation killed by a signal (06.50's text), a tool operation that could not be read (06.73's `fails` note), a type service that did not
   start. The rule run is then `clean`: it counts as checked (08.32), and the run's status and exit are what its other
   rule runs make them.
@@ -273,8 +274,10 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
   code through every disposition; their rule is the rule that ran the action.
 - **08.59** An action response with `attribution: self` is taken as it is (08.48); with `attribution: by-file`, its candidates
   go through 08.41–08.47.
-- **08.60** A function or extension that cannot do its work answers with a skip (`skipped` and its why) or a
-  `forge-failure` note; it never fails a run by its own failure.
+- **08.60** A function or extension that cannot do its work answers with a skip (`skipped` and its why), the note of a
+  declared tool that is unavailable (`unavailable`: the very note the rule's own tool would give, 06.29, so the rule
+  run is skipped as 08.29 says), or a `forge-failure` note; it never fails a run by its own failure. A note it gives
+  about no item is about its rule; one it gives about another item keeps it.
 - **08.61** Accept entries are applied by the run (08.50), never by a function or extension; they are not in the
   action request.
 - **08.64** A pack extension runs a declared tool only by naming one of its operations (06.33), with the arguments,
@@ -316,7 +319,7 @@ agent's (chapter 09). What a run prints and its exit codes are chapter 11.
 | `dependencies` | ecosystem → name → version | the unit's declared dependencies (03.24), names normalised by their ecosystem |
 | `facts` | name → value | the declared facts of the unit |
 | `data` | name → parsed value | the declared data, in its consumer's schema |
-| `tools` | id → resolved invocation or unavailable reason | the declared tools (chapter 06) |
+| `tools` | id → resolved invocation or unavailable note | the declared tools (chapter 06); the note is 06.29's |
 | `config` | id → list of `{file, table, section, always}` | every declared tool's config places, in its search order (its tool file's `config.locations`, 06.56) |
 | `active_rules` | list of rule ids, sorted | the rules active in the run for the unit (the engine passes the list; an extension's own data says what it does with it) |
 | `active_packs` | list of pack ids, sorted | the packs active in the unit: which packs are active together (a service pack of a language beside the packs reading a service) |
@@ -333,7 +336,7 @@ A pack extension of kind `setup-action` (chapter 05) is called with the same uni
 
 | Field | Type | Meaning |
 |---|---|---|
-| `outcome` | `ran` \| `{skipped: <why>}` | |
+| `outcome` | `ran` \| `{skipped: <why>}` \| `{unavailable: <note>}` | 08.60 |
 | `candidates` | `[{location, message, code?, severity}]` | `location`: `{file, line?}` \| `{files: [..]}` \| `nowhere` |
 | `attribution` | `self` \| `by-file` | 08.59 |
-| `notes` | `[{kind, text}]` | kinds of chapter 11 |
+| `notes` | `[<note>]` | chapter 11 Formats' `<note>`: `kind`, `about` (`null`: the rule), `text`, `next` |

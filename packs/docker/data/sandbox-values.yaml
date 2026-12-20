@@ -26,4 +26,4 @@ docker-socket:
     - {runtime: Colima, under: HOME, path: .colima/docker.sock}
     - {runtime: Rancher Desktop, under: HOME, path: .rd/docker.sock}
     - {runtime: Docker, path: /var/run/docker.sock}
-  missing: "no Docker socket found on this machine (DOCKER_HOST, rootless Docker, Podman, the Docker context, Docker Desktop, OrbStack, Colima, /var/run/docker.sock): Claude's sandboxed commands cannot reach Docker; start Docker and run forge apply again"
+  missing: "no Docker socket found on this machine (DOCKER_HOST, rootless Docker, Podman, the Docker context, Docker Desktop, OrbStack, Colima, /var/run/docker.sock): Claude's sandboxed commands cannot reach Docker; start Docker and run claude-forge apply again"

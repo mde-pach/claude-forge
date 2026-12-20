@@ -52,7 +52,7 @@ pub struct ServerStatus {
     /// Its state.
     pub state: State,
     /// Its notes: its supervision record's, then those the running server gives in its `ping`, the newest last.
-    pub notes: Vec<String>,
+    pub notes: Vec<Note>,
 }
 
 /// Reads a server's supervision record; a missing or unreadable one is a server never started.
@@ -203,7 +203,7 @@ impl<'a> Starter<'a> {
         let mut notes = record.notes().to_vec();
         let state = match running {
             Some(h) => {
-                notes.extend(h.notes.into_iter().filter(|n| !record.notes().contains(n)));
+                h.notes.into_iter().for_each(|n| forge_core::output::record(&mut notes, n));
                 State::Ready { fingerprint: h.fingerprint }
             }
             None => match record.state {

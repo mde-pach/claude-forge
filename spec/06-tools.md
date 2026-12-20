@@ -355,10 +355,12 @@ run on a runtime tool. Candidates are ordered, and the first one available is us
 - **06.42** `forge apply` and `forge status` print one line for each problem with the version of a tool that an active
   rule calls in a unit. The hooks print nothing about this:
   - `<tool>: its version could not be read`
-  - `<tool> <version>: no Forge tool file covers it (Forge drives <tool> <oldest> and later): <rule ids> not enforced`
+  - `no Forge tool file covers <tool> <version> (Forge drives <tool> <oldest> and later): <rule ids> not enforced`
+    (06.36's note text, without `not enforced: `)
   - `<tool> <version> is newer than the releases Forge's tool file was proven on (up to <verified>): driven as <verified>`
     (compared by major and minor version)
-  - `<tool> <version> cannot <op> (it needs <tool> <release> or later): <rule ids> not enforced`
+  - `<tool> <version> cannot <op> (it needs <tool> <release> or later): <rule ids> not enforced` (the refusal's note
+    text, without `not enforced: `)
 
 ### Invocation and usage errors
 

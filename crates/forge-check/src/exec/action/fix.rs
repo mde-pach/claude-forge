@@ -28,7 +28,7 @@ pub(crate) fn fix(exec: &Exec<'_>, job: &Job<'_>, fix: &Fix) -> Done {
         Ended::NothingToRead => String::new(),
         Ended::Skipped(s) => return Done { notes, ..Done::skipped(s) },
         Ended::Failed(n) => {
-            notes.push(n);
+            notes.push(n.about(&job.rule.id));
             String::new()
         }
     };

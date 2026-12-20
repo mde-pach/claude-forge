@@ -174,6 +174,12 @@ fn s11_8_a_command_prints_its_notes_on_stderr() {
         .env("FORGE_NO_DOWNLOAD", "1")
         .run()
         .stderr_has("forge: note: This project pins Forge 0.0.1");
+    // The version launcher's note goes in the report of every report command, explain's included.
+    for args in [&["status"][..], &["check", "--all"], &["explain", "acme/skip"]] {
+        let run = p.forge_cmd().args(args.iter().copied()).env("FORGE_NO_DOWNLOAD", "1").run();
+        assert!(run.stdout.contains("  This project pins Forge 0.0.1"), "{args:?}: {run:?}");
+        assert!(!run.stderr.contains("This project pins Forge"), "{args:?}: {run:?}");
+    }
 }
 
 #[test]
@@ -190,6 +196,23 @@ fn s11_9_hook_notes_are_printed_by_status_then_cleared() {
     assert!(first.stdout.contains("Notes:") && !first.stdout.contains("Notes: none"), "{first:?}");
     let second = p.forge(["status", "--json"]);
     assert!(second.notes().iter().all(|n| n["kind"] != "forge-failure"), "the notes were not cleared");
+}
+
+#[test]
+fn s11_9_b_a_recorded_note_keeps_what_it_is_about() {
+    let p = ready(&[unchecked(1)]);
+    p.session().write_through("app.txt", "TODO\n");
+    // Read back from the notes file, the note is the one the hook recorded: its kind, subject, text and step.
+    let json = p.forge(["status", "--json"]);
+    let notes = json.notes();
+    let note = notes.iter().find(|n| n["kind"] == "missing-tool").unwrap_or_else(|| panic!("{notes:#?}"));
+    assert_eq!(note["about"], "t/r1", "{note}");
+    assert_eq!(note["text"], "skipped: g1 is not installed (looked in repo)", "{note}");
+    assert_eq!(note["next"]["by"], "claude", "{note}");
+    // `forge apply` prints it on stderr, its step on the line under it, each line a person's line (11.8, 11.13).
+    p.forge(["apply", "--yes"]).stderr_has(
+        "forge: note: t/r1: skipped: g1 is not installed (looked in repo)\nforge:   next: tell Claude: \"install this project's development dependencies (g1 is missing here)\"\n",
+    );
 }
 
 #[test]
@@ -482,8 +505,13 @@ fn s11_26_check_json_is_one_object() {
     assert_eq!(f["line"], 2);
     assert_eq!(f["message"], TODO_MSG);
     assert_eq!(f["agent_text"], format!("a.txt:2 {TODO_MSG}"));
+    // Each note is the one `<note>` form: kind, about, text (next only with a step).
     assert!(
-        v["notes"].as_array().is_some_and(|n| { n.iter().all(|n| n.get("kind").is_some() && n.get("text").is_some()) })
+        v["notes"].as_array().is_some_and(|n| {
+            n.iter().all(|n| n.get("kind").is_some() && n.get("about").is_some() && n.get("text").is_some())
+                && n.iter().all(|n| n.get("rule").is_none())
+        }),
+        "{v}"
     );
     assert!(v["ran"].as_array().is_some_and(|r| r.contains(&json!("acme/no-todo"))));
     assert!(v["timings_ms"].get("forge").is_some() && v["timings_ms"].get("tools").is_some(), "{v}");
@@ -723,6 +751,7 @@ fn s11_40_a_missing_tool_note_carries_its_next_step() {
 
     let json = p.forge(["check", "--all", "--json"]);
     let notes = json.notes();
+    assert_eq!(notes[0]["about"], "t/r1", "{notes:?}");
     assert_eq!(notes[0]["next"]["by"], "claude", "{notes:?}");
     assert!(notes[0]["next"]["say"].as_str().unwrap_or_default().contains("g1 is missing here"), "{notes:?}");
 }
@@ -745,7 +774,7 @@ fn s11_42_the_session_line_names_two_notes_then_how_many_more() {
 
     let message = p.session().session_start("startup").system_message().unwrap_or_default();
     assert_eq!(message.matches(": skipped: g").count(), 2, "{message}");
-    assert!(message.contains("Forge: and 1 more (forge status)"), "{message}");
+    assert!(message.contains("Forge: and 1 more (claude-forge status)"), "{message}");
 }
 
 /// `forge statusline` with Claude Code's input for session `id` in the project.

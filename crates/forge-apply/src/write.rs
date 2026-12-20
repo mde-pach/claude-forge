@@ -33,7 +33,7 @@ pub struct Written {
 #[derive(Debug, thiserror::Error)]
 pub enum WriteError {
     /// Stuck changes and no `--force`: nothing was written (10.5).
-    #[error("forge: stopped. Re-run with --force to overwrite, or move the files away.")]
+    #[error("stopped. Re-run with --force to overwrite, or move the files away.")]
     Stopped {
         /// The stuck changes' paths.
         stuck: Vec<ArtifactPath>,

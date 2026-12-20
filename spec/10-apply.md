@@ -268,8 +268,8 @@ chapter 06.
   block whose markers are gone is left in place with instructions, and remove exits 1.
 - **10.65** Consent for shared changes is asked as apply asks it.
 - **10.66** With no shared record, `forge remove` prints `forge: no <record path>; nothing to remove` and exits 1.
-- **10.67** Without the machine record, the machine artifacts are left in place and remove says so: `forge: note:
-  this machine has no record of what forge added here; <files> are left as they are`.
+- **10.67** Without the machine record, the machine artifacts are left in place and remove says so with the `machine`
+  note `this machine has no record of what forge added here; <files> are left as they are` (printed as 11.8 says).
 - **10.68** `forge remove` at project level leaves the user level's artifacts, and at user level the projects'.
 
 ### User level

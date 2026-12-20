@@ -17,12 +17,12 @@
 use std::collections::BTreeMap;
 
 use forge_core::world::http::HttpError;
-use forge_sdk::action::{ActionResponse, Attribution, Candidate, NoteKind};
+use forge_sdk::action::{ActionResponse, Attribution, Candidate, Note, NoteKind};
 use schemars::JsonSchema;
 use serde::Deserialize;
 use serde_json::{Map, Value};
 
-use crate::support::{Answer, Call, ExtError, note, regex};
+use crate::support::{Answer, Call, ExtError, regex};
 
 mod npm;
 mod pypi;
@@ -157,7 +157,7 @@ pub(crate) fn check(call: &Call<'_>) -> Answer {
     }
     let mut response = ActionResponse::ran(run.found, Attribution::ByFile);
     if let Some(why) = run.unreachable {
-        response = response.with_note(note(
+        response = response.with_note(Note::new(
             NoteKind::Machine,
             format!("new dependencies were not looked up: the registry did not answer ({why})"),
         ));

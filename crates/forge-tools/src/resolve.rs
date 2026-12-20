@@ -11,7 +11,7 @@ use std::time::Duration;
 
 use forge_core::fs::is_executable;
 use forge_core::ids::{ReleaseVersion, ToolId};
-use forge_core::output::{NextBy, Note, NoteKind, NoteSubject};
+use forge_core::output::{NextBy, Note, NoteKind};
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::home::Home;
@@ -132,6 +132,15 @@ pub enum Unavailable {
 }
 
 impl Unavailable {
+    /// The version problem it is, as `forge apply` and `forge status` list it (06.42): its note's text without
+    /// `not enforced: `; `None` for a reason that is not about the version.
+    pub fn version_problem(&self) -> Option<String> {
+        match self {
+            Unavailable::NotCovered { tool, version, oldest } => Some(uncovered(tool, version, oldest.as_ref())),
+            _ => None,
+        }
+    }
+
     /// The tool the note is about.
     pub fn tool(&self) -> Option<&ToolId> {
         match self {
@@ -166,7 +175,7 @@ impl Unavailable {
                 NextBy::Claude,
                 format!("install this project's development dependencies ({label} is missing here)"),
             ),
-            Unavailable::PinMissing { .. } => note.next(NextBy::Person, "forge apply"),
+            Unavailable::PinMissing { .. } => note.next(NextBy::Person, format!("{} apply", forge_core::PROGRAM)),
             _ => note,
         }
     }
@@ -183,6 +192,15 @@ impl Unavailable {
                 failure: InstallFailure { kind: other.note_kind(), text: other.to_string() },
             },
         }
+    }
+}
+
+/// What a version no range covers leaves (06.36, 06.42): `no Forge tool file covers <tool> <version>`, then
+/// ` (Forge drives <tool> <oldest> and later)` when the tool file covers some release.
+fn uncovered(tool: &ToolId, version: &Version, oldest: Option<&Version>) -> String {
+    match oldest {
+        Some(o) => format!("no Forge tool file covers {tool} {version} (Forge drives {tool} {o} and later)"),
+        None => format!("no Forge tool file covers {tool} {version}"),
     }
 }
 
@@ -205,11 +223,7 @@ impl fmt::Display for Unavailable {
                 write!(f, "skipped: the version of {tool} could not be read")
             }
             Unavailable::NotCovered { tool, version, oldest } => {
-                write!(f, "not enforced: no Forge tool file covers {tool} {version}")?;
-                if let Some(o) = oldest {
-                    write!(f, " (Forge drives {tool} {o} and later)")?;
-                }
-                Ok(())
+                write!(f, "not enforced: {}", uncovered(tool, version, oldest.as_ref()))
             }
             Unavailable::NoPlatform { tool, version, platform } => f.write_str(&no_platform(tool, version, platform)),
             Unavailable::InstallFailed { failure, .. } => f.write_str(&failure.text),
@@ -705,12 +719,5 @@ impl ToolTable {
         out.sort();
         out.dedup();
         out
-    }
-}
-
-impl ResolvedTool {
-    /// The note subject naming the tool that runs.
-    pub fn subject(&self) -> NoteSubject {
-        NoteSubject::Tool(self.tool.clone())
     }
 }

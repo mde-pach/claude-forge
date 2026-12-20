@@ -312,7 +312,7 @@ fn s10_77_rules_new_since_the_last_apply_are_listed() {
     run.success()
         .stderr_has("forge: 1 rules new since the last apply, bound by their pack's decision:")
         .stderr_has("  acme/no-fixme (acme: project): No TODO is left in the text files.")
-        .stderr_has("forge: forge check --all --rules acme/no-fixme shows what they find");
+        .stderr_has("forge: claude-forge check --all --rules acme/no-fixme shows what they find");
     // Recorded now: the next apply lists nothing.
     let again = p.forge(["apply", "--yes"]);
     assert!(!again.stderr.contains("new since the last apply"), "{again:?}");
@@ -328,6 +328,6 @@ fn s10_77_rules_new_since_the_last_apply_are_listed() {
 fn s10_78_listed_new_rules_are_not_asked_about() {
     let p = with_a_new_rule();
     let run = p.forge(["apply", "--yes"]);
-    run.success().stderr_has("forge: forge check --all --rules acme/no-fixme shows what they find");
+    run.success().stderr_has("forge: claude-forge check --all --rules acme/no-fixme shows what they find");
     p.assert_file_lacks("forge.yaml", "acme/no-fixme");
 }

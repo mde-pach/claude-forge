@@ -3,9 +3,10 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
+use forge_core::text::paragraphs;
 use forge_core::world::env::Forced;
 
-use super::events::{absolute_path, applied_project, hook_call, join, repo_path};
+use super::events::{absolute_path, applied_project, hook_call, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Outside, Rewake, TestText, TurnView, capability_effects, failed};
 use crate::hook::event::{AgentKind, Call, Ended, Tool, ToolUseId};
 use crate::hook::response::Response;
@@ -105,10 +106,10 @@ fn give(
     }
     let (unenforced, told) = not_enforced(&ctx.state.not_enforced, run);
     effects.extend(told);
-    let caps = join([unenforced, caps]);
+    let caps = paragraphs([unenforced, caps].into_iter().flatten());
     // After a Bash edit Claude Code says nothing of a file a hook rewrote: the formatter's rewrite is said (09.59).
     let caps = match &call.tool {
-        Tool::Shell { .. } => join([caps, formatted(&run.formatted)]),
+        Tool::Shell { .. } => paragraphs([caps, formatted(&run.formatted)].into_iter().flatten()),
         _ => caps,
     };
     let mut by_file: BTreeMap<String, Vec<String>> = files.iter().map(|f| (f.clone(), Vec::new())).collect();
@@ -120,7 +121,7 @@ fn give(
         }
         None => {
             let findings = (!run.text.is_empty()).then(|| ctx.fixed.budgets.edit_lines.apply(&run.text));
-            (Response::context(join([findings, caps])), effects)
+            (Response::context(paragraphs([findings, caps].into_iter().flatten())), effects)
         }
     }
 }
@@ -180,7 +181,7 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     };
     let (norms, told) = super::norms::untold(ctx);
     effects.extend(told);
-    let caps = join([norms, caps]);
+    let caps = paragraphs([norms, caps].into_iter().flatten());
     if let (Tool::Shell { command }, Ended::Ran) = (&call.tool, ended)
         && let Ok(line) = ctx.ports.line(command)
     {
@@ -206,7 +207,7 @@ pub(super) fn post_tool(ctx: &Ctx<'_>, call: &Call, ended: Ended) -> Decision {
     if !cats.given.is_empty() {
         effects.push(Effect::Catalogues(cats.given));
     }
-    let caps = join([caps, (!cats.texts.is_empty()).then(|| cats.texts.join("\n\n"))]);
+    let caps = paragraphs([caps, paragraphs(&cats.texts)].into_iter().flatten());
     let approve = approvals(ctx, &project.root, call, ended);
     let (advice, mut approved) = (turn.advice(), turn.approved());
     for a in &approve {

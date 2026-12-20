@@ -108,7 +108,10 @@ pub enum SelectorError {
     #[error("the capability selector is overloaded (HTTP {0})")]
     Overloaded(u16),
     /// The key was refused.
-    #[error("the capability selector refused the key (HTTP {0}); give another key with `forge apply --user`")]
+    #[error(
+        "the capability selector refused the key (HTTP {0}); give another key with `{program} apply --user`",
+        program = forge_core::PROGRAM
+    )]
     KeyRefused(u16),
     /// Any other refusal.
     #[error("the capability selector refused the call (HTTP {0})")]

@@ -10,7 +10,7 @@ use forge_apply::setup::SetupRunner;
 use forge_apply::{Actual, Built, ChangeSet, Record, build, diff};
 use forge_capabilities::Triggers;
 use forge_core::ids::ToolId;
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Os as PlatformOs, Platform};
 use forge_core::world::World;
 use forge_model::{FactValue, Plan, UnitId};
@@ -122,7 +122,7 @@ pub(crate) fn os_notes(plan: &Plan<'_, '_>) -> Vec<Note> {
                 .os_notes
                 .iter()
                 .filter(|n| n.os == os)
-                .map(|n| Note::new(NoteKind::Machine, n.says.clone()).about(NoteSubject::Rule(p.policy.id.clone())))
+                .map(|n| Note::new(NoteKind::Machine, n.says.clone()).about(&p.policy.id))
         })
         .collect()
 }

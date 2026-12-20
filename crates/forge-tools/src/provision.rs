@@ -23,7 +23,7 @@ use forge_core::archive::ArchiveError;
 use forge_core::fs::{is_executable, write_atomic};
 use forge_core::hash::Sha256Hex;
 use forge_core::ids::{ReleaseVersion, ToolId};
-use forge_core::output::{Note, NoteKind, NoteSubject};
+use forge_core::output::{Note, NoteKind};
 use forge_core::platform::{Libc, Platform};
 use forge_core::release::{self, FetchError};
 use forge_core::world::env::Switch;
@@ -259,7 +259,7 @@ impl ProvisionError {
 
     /// The note it gives, about its tool.
     pub fn note(&self, tool: &ToolId) -> Note {
-        Note::new(self.note_kind(), self.to_string()).about(NoteSubject::Tool(tool.clone()))
+        Note::new(self.note_kind(), self.to_string()).about(tool)
     }
 
     /// What is remembered of it; `None` for what is not a failure of the install itself (the policy, a
