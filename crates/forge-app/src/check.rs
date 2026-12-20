@@ -26,7 +26,7 @@ use crate::report::note_lines;
 use crate::servers::ProjectServers;
 use crate::status::pretty;
 use crate::wiring::{FactsUnits, WithEnvironments, machine};
-use forge_project::PROJECT_FILE;
+use forge_project::{PROJECT_FILE, Runtime};
 
 /// What `forge check` runs on (`--changed`, `--since`, `--all` exclude each other).
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -152,6 +152,8 @@ pub(crate) struct Checker<'a, 'f, 'c> {
     pub(crate) machine: &'a WithEnvironments<'a>,
     /// The level's base: the repository root, or the user level's directory.
     pub(crate) root: &'a Path,
+    /// The Project's servers.
+    pub(crate) runtime: Runtime<'a>,
 }
 
 /// What a level is read into before it is made ready: its plan and decisions (a command's, or the session's cached
@@ -163,6 +165,7 @@ pub(crate) struct Level<'a, 'f, 'c> {
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) repo: &'a RepoId,
     pub(crate) root: &'a Path,
+    pub(crate) runtime: Runtime<'a>,
 }
 
 /// Makes `level` ready (its units' environments found) and hands it to `f`.
@@ -185,6 +188,7 @@ pub(crate) fn ready<'f, 'c, R>(
         units: &units,
         machine: &here,
         root: level.root,
+        runtime: level.runtime,
     });
     // 06.12: the versions read in this run are kept for the next.
     level.tools.finish();
@@ -200,7 +204,8 @@ pub(crate) fn checking<'s, R>(
     let stages = &opened.stages;
     let (plan, decisions, tools) = (stages.plan()?, stages.decisions()?, stages.tools()?);
     let settings = &stages.project().config()?.settings;
-    let level = Level { plan, decisions, settings, tools, repo: &opened.repo, root: opened.base() };
+    let runtime = stages.project().runtime(ctx.exe);
+    let level = Level { plan, decisions, settings, tools, repo: &opened.repo, root: opened.base(), runtime };
     Ok(ready(ctx, &level, f))
 }
 
@@ -215,6 +220,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             tools: self.tools,
             units: self.units,
             forge: self.ctx.exe,
+            runtime: self.runtime,
         }
     }
 
@@ -265,6 +271,7 @@ impl<'a, 'f, 'c> Checker<'a, 'f, 'c> {
             decisions: self.decisions,
             settings: self.settings,
             tools: &bench,
+            servers: self.tools.servers(),
             registry: self.ctx.registry,
             functions: &functions,
             world,

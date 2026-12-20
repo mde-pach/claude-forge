@@ -9,6 +9,7 @@ use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex, OnceLock, PoisonError};
 use std::time::Duration;
 
+use crate::served::Servers;
 use forge_core::fs::is_executable;
 use forge_core::ids::{ReleaseVersion, ToolId};
 use forge_core::output::{NextBy, Note, NoteKind};
@@ -19,7 +20,6 @@ use forge_core::world::http::Http;
 use forge_core::world::proc::Proc;
 use forge_packs::model::support::{SourceSpec, SubstituteWhen};
 use forge_sdk::action::Downloads;
-use forge_sdk::types::Servers;
 use serde::{Deserialize, Serialize};
 
 use crate::provision::{
@@ -361,6 +361,11 @@ impl<'w> ToolTable<'w> {
             let exposed = self.provisioner.path_dirs(self.specs.iter().map(|s| &s.id));
             SearchPath::new(exposed, self.inherited.clone())
         })
+    }
+
+    /// The repository's running servers (the served port, 06.155): what a run's code questions ask (04.27).
+    pub fn servers(&self) -> Option<&dyn Servers> {
+        self.servers.as_deref()
     }
 
     /// The runner every tool process goes through (06.43), asking the running servers first (06.155).

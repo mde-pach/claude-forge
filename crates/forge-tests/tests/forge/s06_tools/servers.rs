@@ -313,7 +313,7 @@ fn s06_155_a_the_service_answers_every_files_diagnostics_with_files_read_as_othe
     let p =
         served_project(&[("a.py", "def f() -> int:\n    return 1\n"), ("b.py", "from a import f\n\nx: int = f()\n")]);
     let mut serve = p.serve(["types"]);
-    let sock = serve.types_socket();
+    let sock = serve.loaded();
     let broken = r#"{"op":"served","slot":"python","by":"ty server","asked":{"overlay":[{"path":"a.py","text":"def f() -> str:\n    return ''\n"}]}}"#;
     let plain = r#"{"op":"served","slot":"python","by":"ty server"}"#;
 
@@ -509,7 +509,7 @@ fn s06_155_g_a_file_s_formatting_is_its_text_as_the_server_formats_it() {
     let p = ruff_project(&[]);
     p.file("b.py", "x={'é':\"😀\",  'b':1}\ny=   2\n").commit("b");
     let mut serve = p.serve(["types"]);
-    let sock = serve.types_socket();
+    let sock = serve.loaded();
     let ask = r#"{"op":"served","slot":"ruff","by":"ruff server","asked":{"ask":"textDocument/formatting","files":["b.py","a.py"]}}"#;
 
     let answers = ask_socket(&sock, &[ask]);
@@ -638,6 +638,22 @@ fn s06_133_b_an_lsp_client_starts_the_root_unit_s_type_service_when_none_answers
 }
 
 #[test]
+fn s06_124_g_the_type_service_runs_only_the_units_a_starter_hands_it_never_reading_the_project() {
+    let p = served_project(&[("a.py", "x: int = 1\n")]);
+    let mut serve = p.serve(["types"]);
+    let sock = serve.types_socket();
+    let ask = r#"{"op":"served","slot":"python","by":"ty server"}"#;
+
+    let before = ask_socket(&sock, &[ask]);
+    serve.loaded();
+    let after = ask_socket(&sock, &[ask]);
+    serve.stop();
+
+    assert!(before[0]["error"].as_str().is_some_and(|e| e.contains("is not loaded")), "{before:?}");
+    assert!(after[0]["served"].is_array(), "{after:?}");
+}
+
+#[test]
 fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
     // two projects side by side: a's ty opens a/, so it indexes a's one file, not b's too; b's likewise
     let p = Project::new();
@@ -657,8 +673,7 @@ fn s06_124_d_a_projects_servers_open_its_folder_not_the_repository() {
     p.commit("init");
 
     let mut serve = p.serve(["types"]);
-    let sock = serve.types_socket();
-    ask_socket(&sock, &[r#"{"op":"load","unit":"a"}"#]);
+    serve.loaded();
     let logs = p.state_root().join(p.repo_id());
     let mut log = String::new();
     let indexed = forge_tests::files::wait_until(30, || {
@@ -690,7 +705,7 @@ fn s06_162_a_a_question_its_asker_left_stops_before_its_next_file_and_the_next_q
     }
     p.commit("files");
     let mut serve = p.serve(["types"]);
-    let sock = serve.types_socket();
+    let sock = serve.loaded();
     let one = |file: &str, n: usize| {
         let start = line.len() * n + 4;
         json!({"file": file, "rule": "t/no-str-upper", "line": n + 1,
@@ -793,7 +808,7 @@ fn s06_164_a_a_file_that_cannot_see_a_package_is_not_asked_its_types_and_costs_n
     p.uv(["sync", "--quiet", "--python", "3.12"]).run().success();
     p.commit("init");
     let mut serve = p.serve(["types"]);
-    let sock = serve.types_socket();
+    let sock = serve.loaded();
     let engine = json!({"E": {"type": {"package": "forgelib_a", "name": "Engine"}}});
     let at = |file: &str, line: usize, text: &str| {
         let body = fs::read_to_string(p.path(file)).expect("the file is there");
@@ -887,7 +902,7 @@ fn s06_163_b_many_expressions_bound_nowhere_in_place_cost_a_few_round_trips_not_
     p.file("iterated.py", &lines("x = [a for a in make()]\n"));
     p.commit("init");
     let mut serve = p.serve(["types"]);
-    let sock = serve.types_socket();
+    let sock = serve.loaded();
     let ask = |file: &str, line: &str| {
         let at = line.find("make()").expect("a call");
         let matches: Vec<serde_json::Value> = (0..300)

@@ -20,7 +20,6 @@ mod run;
 mod scratch;
 mod settle;
 mod tools;
-mod types;
 mod writes;
 
 pub use change::{AtTurnStart, Base, Change, Coverage, Edited, Lines, Request, TurnStart};

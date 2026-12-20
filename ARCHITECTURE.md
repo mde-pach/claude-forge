@@ -32,6 +32,10 @@ Beside the pipeline:
 World (ports, built once in forge-cli): Env · Home · Proc · Git · Http · Clock
 Tools:   ToolSpecs + PATH + version cache + provisioning (downloads: the trigger's run policy) ─► ToolTable, one per
          Project ─► each (tool, unit) resolved once: a tool with its provenance, or unavailable
+Servers: Project.runtime() ─► the one Starter (fingerprint, supervision record, backoff, one deadline) ─► a server
+         handed its configuration (the type service's units in `load`, an MCP server's at its start); none reads the
+         project. A check reaches the type service only through the ToolTable's served port (forge-tools `Servers`,
+         implemented by forge-services' `Running`)
 Session: HookEvent (parsed at the edge) ─► decide(event, scope, state, plan) ─► (Response, Effects) ─► JSON at the edge
 Apply:   Desired (from Plan + decisions) × Actual × Record ─► ChangeSet of Change{Ownership} ─► one writer ─► Record
          remove = apply(Desired::empty);  drift = Actual vs Record
@@ -50,12 +54,12 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 | 2 | `forge-guard` | Bash parsing with the command models, policy deciders, behaviour counting. | Pure. |
 | 3 | `forge-sdk` | The contract pack code is written against: typed requests and responses, context, data access. | The only API pack code uses. |
 | 3 | `forge-ecosystems`, `forge-extensions` | Pack code: ecosystem readers (locks, manifests), pack extensions. | Depend on `forge-sdk` and `forge-core` only. |
-| 4 | `forge-tools` | The ToolTable (specs, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers. | Every external tool runs through it. |
-| 4 | `forge-services` | Supervised servers: the type service, the LSP hub, MCP servers. | One lifecycle for every server. |
-| 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). | |
+| 4 | `forge-tools` | The ToolTable (specs, search path, version cache, provisioning, one resolution per tool and unit), invocation and an operation's outcome, readers, config dialects and layers; the served port (`served::Servers`: what a run asks of a running server). | Every external tool runs through it. |
+| 4 | `forge-services` | Supervised servers: the type service (and the LSP clients it relays), MCP servers; the one Starter; `Running`, the served port's implementation. Depends on `forge-tools`. | One lifecycle for every server; a server runs with the configuration its starter hands it. |
+| 4 | `forge-check` | The Run: triggers, the run policy, bases and turn snapshots, executors, rule runs, attribution, dispositions; a catalogue's entries (`catalogue`: the entry reader on the linked ast-grep, reach and order). Depends on `forge-tools`, never on `forge-services`. | Reaches a server only through the served port it is handed. |
 | 4 | `forge-capabilities` | Triggers, gates, the capability selector port and its configured implementation. | No vendor client or model pin in code. |
 | 4 | `forge-apply` | Desired, Actual, Record, ChangeSet, Ownership, the one writer, the generated files. | The only writer of files Forge owns. |
-| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. | The only crate that assembles the stages; it re-exports their types, never their builders. |
+| 5 | `forge-project` | The Project: its inputs (the repository and level, `forge.yaml`, the personal file, the packs) and its stages (Catalog → ProjectFacts → Plan, with the Decisions, and the ToolTable under the trigger the Project is opened with), each built at most once in one scope (`Project::with`); one error type for all of them. Its `Runtime`: where each server lives, the one Starter, the served port the ToolTable holds. | The only crate that assembles the stages or starts a server; it re-exports their types, never their builders. |
 | 6 | `forge-app` | Use cases: apply, status/explain/diff (one report model), remove, setups, pack validate/test/dump, use (a capability's text or a catalogue's listing), and the session (`hook`: HookEvent, scope, the session store, the turn, `decide` → response and effects, budgets). | Claude Code is known only in its `host` module: tool names, hook JSON, hook entries, transcript. |
 | — | `forge-launcher` | The version launcher: runs the Forge version the record pins. | A small separate binary. |
 | 7 | `forge-cli` | clap and the composition root: builds the World and the registries. | No logic of its own. |
@@ -78,7 +82,10 @@ allowed dependents) and `cargo deny check bans` enforces them in CI.
 9. A Project's stages are assembled in `forge-project` alone: `Catalog::load`, `ProjectConfig::parse`,
    `PersonalConfig::parse`, `Decisions::new`/`none`, `ProjectFacts::gather`/`user_level`, `Plan::build`,
    `ToolSpecs::from_catalog` and `ToolTable::new` are called there once each (clippy `disallowed_methods`, `clippy.toml`), and every command, hook and pack tool opens a
-   `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model).
+   `Project` (`deny.toml`: forge-app depends on neither forge-packs nor forge-model). Servers likewise: a server's
+   place (`Place::of`: its socket path, log and supervision record), the one `Starter`, `Running` (the served port)
+   and running the type service or an MCP server are reached only through the Project's `Runtime`; the MCP launch
+   command is written by `forge_services::mcp::entry` alone.
 
 ## Design rules
 

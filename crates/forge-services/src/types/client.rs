@@ -11,21 +11,19 @@ use forge_sdk::types::{Asked, DiagFile, Diagnostic, Match, ServedFile, Verdict};
 use serde::Deserialize;
 use serde_json::Value;
 
+use super::config::TypesConfig;
 use super::{Addressed, Failure, Request, Response, Status};
 use crate::error::{CallError, ServiceError};
 use crate::policy::Waits;
-use crate::server::Fingerprint;
 use crate::socket;
 
 /// Why the type service gave no answer.
 #[derive(Debug, Clone, PartialEq, Eq, thiserror::Error)]
 pub enum TypesError {
-    /// No service answers on the unit's socket.
-    #[error("the type service is not running: {0}")]
-    NotRunning(String),
-    /// No answer in time.
-    #[error("the type service gave no answer in time")]
-    Timeout,
+    /// The call on its socket gave no answer (nothing answers, no answer in time, the connection closed, an
+    /// unreadable answer).
+    #[error("the type service: {0}")]
+    Call(#[from] CallError),
     /// No answer in time while the language is still loading (06.132).
     #[error("the type service is still loading the project")]
     Loading,
@@ -38,7 +36,7 @@ pub enum TypesError {
     /// The service is stopping.
     #[error("the type service is stopping")]
     Stopping,
-    /// The request or the answer could not be read.
+    /// The service could not read the request (06.127).
     #[error("{0}")]
     Unreadable(String),
 }
@@ -47,9 +45,7 @@ impl TypesError {
     /// The note a failure gives the person (chapter 04's code questions; 06.132 says when a `Loading` is silent).
     pub fn note(&self) -> Note {
         let kind = match self {
-            TypesError::NotRunning(_) | TypesError::Timeout | TypesError::Loading | TypesError::Stopping => {
-                NoteKind::Machine
-            }
+            TypesError::Call(_) | TypesError::Loading | TypesError::Stopping => NoteKind::Machine,
             TypesError::Failed(_) | TypesError::UnknownLanguage(_) | TypesError::Unreadable(_) => {
                 NoteKind::ForgeFailure
             }
@@ -58,31 +54,11 @@ impl TypesError {
     }
 }
 
-impl From<CallError> for TypesError {
-    fn from(e: CallError) -> TypesError {
-        match e {
-            CallError::NotRunning(why) => TypesError::NotRunning(why),
-            CallError::Timeout => TypesError::Timeout,
-            CallError::Closed => TypesError::Failed("the type service closed the connection".to_owned()),
-            CallError::Unreadable(why) => TypesError::Unreadable(why),
-        }
-    }
-}
-
 /// A session's hold on a type service: the open connection that registered it.
 #[derive(Debug)]
 pub struct Held(
     #[allow(dead_code, reason = "held open: closing it leaves the service")] std::os::unix::net::UnixStream,
 );
-
-/// Whether the service keeps running after a session left.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-pub enum Leaving {
-    /// Other sessions remain.
-    Stays,
-    /// That was the last session: the service stops (06.129).
-    Stops,
-}
 
 /// A client of the type service, for one unit (06.124).
 #[derive(Debug, Clone)]
@@ -133,22 +109,21 @@ impl TypesClient {
         }
     }
 
-    /// The unit prepared, again when the service prepared it with another fingerprint than `fingerprint` (06.124);
-    /// its status.
-    pub fn load(&self, fingerprint: Option<&Fingerprint>) -> Result<Status, TypesError> {
-        let r = self.checked(&Request::Load { fingerprint: fingerprint.cloned() })?;
-        r.status.ok_or_else(|| TypesError::Unreadable("no status".to_owned()))
+    /// The unit run with `config`, the configuration its starter prepared (06.124); its status.
+    pub fn load(&self, config: &TypesConfig) -> Result<Status, TypesError> {
+        let r = self.checked(&Request::Load { config: Box::new(config.clone()) })?;
+        r.status.ok_or_else(|| CallError::Unreadable("no status".to_owned()).into())
     }
 
-    /// The unit's status; a unit the service has not prepared has no fingerprint and no servers.
+    /// The unit's status; a unit the service has not loaded has no fingerprint and no servers.
     pub fn ping(&self) -> Result<Status, TypesError> {
-        self.checked(&Request::Ping)?.status.ok_or_else(|| TypesError::Unreadable("no status".to_owned()))
+        self.checked(&Request::Ping)?.status.ok_or_else(|| CallError::Unreadable("no status".to_owned()).into())
     }
 
     /// Registers a session.
     pub fn register(&self, session: &str) -> Result<Status, TypesError> {
         let r = self.checked(&Request::Register { session: session.to_owned(), held: false })?;
-        r.status.ok_or_else(|| TypesError::Unreadable("no status".to_owned()))
+        r.status.ok_or_else(|| CallError::Unreadable("no status".to_owned()).into())
     }
 
     /// Registers a session for as long as the returned connection lives (06.126): dropping it, or the process
@@ -159,10 +134,9 @@ impl TypesClient {
         Ok(Held(stream))
     }
 
-    /// Unregisters a session (06.129).
-    pub fn unregister(&self, session: &str) -> Result<Leaving, TypesError> {
-        let r = self.checked(&Request::Unregister { session: session.to_owned() })?;
-        Ok(if r.stopping { Leaving::Stops } else { Leaving::Stays })
+    /// Unregisters a session (06.129): the last one to leave stops the service.
+    pub fn unregister(&self, session: &str) -> Result<(), TypesError> {
+        self.checked(&Request::Unregister { session: session.to_owned() }).map(|_| ())
     }
 
     /// Files changed on disk (06.128).
@@ -184,7 +158,9 @@ impl TypesClient {
         };
         let asked = socket::call_while(&self.socket, &self.addressed(&req), self.waits.question.min(left), progressed);
         let answer = match asked.map_err(TypesError::from).and_then(Self::failure) {
-            Err(TypesError::Timeout) if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) => {
+            Err(TypesError::Call(CallError::Timeout))
+                if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) =>
+            {
                 Err(TypesError::Loading)
             }
             other => other,
@@ -209,11 +185,6 @@ impl TypesClient {
         Ok(self.loading_aware(slot, &req)?.served.unwrap_or_default())
     }
 
-    /// The servers stop; the next question starts them.
-    pub fn restart(&self) -> Result<(), TypesError> {
-        self.checked(&Request::Restart).map(|_| ())
-    }
-
     /// Stops the service and waits for its socket to go away.
     pub fn stop(&self) -> Result<(), TypesError> {
         self.checked(&Request::Stop)?;
@@ -223,9 +194,10 @@ impl TypesClient {
 
     fn loading_aware(&self, lang: &str, req: &Request) -> Result<Response, TypesError> {
         match self.checked(req) {
-            Err(TypesError::Timeout) => {
-                let loading = self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang));
-                Err(if loading { TypesError::Loading } else { TypesError::Timeout })
+            Err(TypesError::Call(CallError::Timeout))
+                if self.ping().is_ok_and(|s| s.loading.iter().any(|l| l == lang)) =>
+            {
+                Err(TypesError::Loading)
             }
             other => other,
         }
@@ -245,7 +217,7 @@ pub fn question(client: &TypesClient, op: &str, fields: Option<&[u8]>) -> Result
     let req = Request::deserialize(Value::Object(body))
         .map_err(|e| TypesError::Unreadable(format!("unreadable request: {e}")))?;
     let r = client.ask(&req)?;
-    serde_json::to_value(&r).map_err(|e| TypesError::Unreadable(e.to_string()))
+    serde_json::to_value(&r).map_err(|e| CallError::Unreadable(e.to_string()).into())
 }
 
 /// How notes name the type service.
@@ -253,24 +225,41 @@ pub fn label() -> String {
     "the type service".to_owned()
 }
 
-/// Makes sure the repository's type service runs, starting it detached when none answers or a stale one does
-/// (06.126: `forge check`, the Stop hook, SessionStart), and that it has `config`'s unit prepared with its
-/// fingerprint (06.124); then the unit's client, and what starting it said for the person. After an edit the service
-/// is only asked, never started.
-pub fn ensure(
-    config: &super::config::TypesConfig,
-    place: &crate::server::Place,
+/// What starting the type service for some units gave: what starting it said for the person, the session's hold when
+/// one was asked (06.126), and its socket.
+#[derive(Debug)]
+pub struct Started {
+    /// What starting it and loading the units said (restarts, 06.118; a unit that could not be loaded).
+    pub notes: Vec<Note>,
+    /// The hold of the session that asked for one, while it lives.
+    pub held: Option<Held>,
+    /// The service's socket.
+    pub socket: PathBuf,
+}
+
+/// Makes sure the repository's type service runs, started detached by `starter` when none answers or a stale one
+/// does (06.115, 06.116), and runs each of `configs`' units with its configuration (06.124); `holder`, a session
+/// held while the returned hold lives (06.126). After an edit the service is only asked, never started.
+pub fn start(
     starter: &crate::start::Starter<'_>,
-) -> Result<(TypesClient, Vec<Note>), crate::error::ServiceError> {
-    let running = starter.ensure(
-        &crate::server::ServerName::Types,
-        place,
-        &label(),
-        &super::service::fingerprint(&config.root),
-    )?;
-    let client = TypesClient::new(&running.socket, &config.unit, *starter.waits);
-    client.load(Some(&config.fingerprint)).map_err(|e| crate::error::ServiceError::Unavailable(e.to_string()))?;
-    Ok((client, running.notes))
+    place: &crate::server::Place,
+    configs: &[TypesConfig],
+    holder: Option<&str>,
+) -> Result<Started, ServiceError> {
+    let root = &place.root;
+    let running =
+        starter.ensure(&crate::server::ServerName::Types, place, &label(), &super::service::fingerprint(root))?;
+    let mut started = Started { notes: running.notes, held: None, socket: running.socket };
+    for config in configs {
+        let client = TypesClient::new(&started.socket, &config.unit, *starter.waits());
+        if let Err(e) = client.load(config) {
+            forge_core::output::record(&mut started.notes, e.note());
+        }
+    }
+    if let Some(session) = holder {
+        started.held = TypesClient::new(&started.socket, "", *starter.waits()).hold(session).ok();
+    }
+    Ok(started)
 }
 
 /// `forge serve lsp <language>` (06.133): this process's stdin and stdout relayed, as an LSP client's, to the server

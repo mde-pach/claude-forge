@@ -27,11 +27,6 @@ pub fn address(path: &Path, tmpdir: &Path) -> PathBuf {
     tmpdir.join(format!("forge-{}.sock", hex(&digest[..8])))
 }
 
-/// Makes `at` a link to the socket `to` (06.124), replacing what is there; nothing when it already is one.
-pub fn link(at: &Path, to: &Path) -> std::io::Result<()> {
-    forge_core::fs::symlink_atomic(at, to).map_err(|e| e.source)
-}
-
 /// The identity of the socket file (device, inode); `None` when it is gone.
 fn identity(path: &Path) -> Option<(u64, u64)> {
     std::fs::symlink_metadata(path).ok().map(|m| (m.dev(), m.ino()))
@@ -86,11 +81,6 @@ impl Bound {
             let _ = UnixStream::connect(&self.path);
             let _ = std::fs::remove_file(&self.path);
         }
-    }
-
-    /// The address.
-    pub fn path(&self) -> &Path {
-        &self.path
     }
 }
 
@@ -153,40 +143,5 @@ pub fn opened<Q: Serialize, A: DeserializeOwned>(
         }
         Err(e) if matches!(e.kind(), ErrorKind::WouldBlock | ErrorKind::TimedOut) => Err(CallError::Timeout),
         Err(e) => Err(CallError::NotRunning(e.to_string())),
-    }
-}
-
-/// Serves one connection of JSON-line requests: each line read is answered by `answer` with one line, until the
-/// client closes. An unreadable line gets `unreadable(why)`.
-pub fn serve_lines<Q, A>(stream: UnixStream, mut answer: impl FnMut(Q) -> A, unreadable: impl Fn(String) -> A)
-where
-    Q: DeserializeOwned,
-    A: Serialize,
-{
-    let Ok(mut writer) = stream.try_clone() else {
-        return;
-    };
-    let mut reader = BufReader::new(stream);
-    let mut line = String::new();
-    loop {
-        line.clear();
-        match reader.read_line(&mut line) {
-            Ok(0) | Err(_) => return,
-            Ok(_) => {}
-        }
-        if line.trim().is_empty() {
-            continue;
-        }
-        let a = match serde_json::from_str::<Q>(&line) {
-            Ok(q) => answer(q),
-            Err(e) => unreadable(e.to_string()),
-        };
-        let Ok(mut out) = serde_json::to_vec(&a) else {
-            return;
-        };
-        out.push(b'\n');
-        if writer.write_all(&out).is_err() {
-            return;
-        }
     }
 }

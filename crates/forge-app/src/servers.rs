@@ -1,5 +1,6 @@
 //! A project's servers, prepared from its plan, in one place: what `forge serve` runs (06.124, 06.133, 06.138), the
-//! type services `forge check` starts (06.126), and the MCP servers apply writes (10.32–10.36).
+//! type services `forge check` starts (06.126), and the MCP servers apply writes (10.32–10.36). Every server is started
+//! through the Project's runtime, handed what it runs with: none reads the project while it runs.
 
 use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
@@ -11,6 +12,7 @@ use forge_core::output::Note;
 use forge_core::platform::Platform;
 use forge_core::version::Version;
 use forge_core::world::World;
+use forge_project::Runtime;
 use forge_project::model::{Plan, ProjectFacts, UnitId};
 use forge_project::packs::ids::{EcosystemId, PackId};
 use forge_project::packs::model::ecosystem::Ecosystem;
@@ -20,75 +22,59 @@ use forge_sdk::Registry;
 use forge_sdk::tools::NoTools;
 use forge_services::launch::Resolution;
 use forge_services::mcp::{self, McpConfig, McpInput};
-use forge_services::server::{Place, ServerName};
-use forge_services::start::Starter;
-use forge_services::types::client;
+use forge_services::policy::WAITS;
+use forge_services::types::client::{self, Held, TypesClient};
 use forge_services::types::config::{self as types_config, TypesConfig, TypesInput};
-use forge_services::types::service::Prepared;
-use forge_services::{Prepare, ServeTarget, ServeWorld, ServiceError};
-use forge_tools::provision::PinSource;
+use forge_services::{ServeTarget, ServiceError};
 use forge_tools::unit::UnitView;
 use forge_tools::{ToolSpecs, ToolTable};
-use serde_json::Value;
 
 use crate::context::Context;
 use crate::exit::{AppError, Exit};
 use crate::project::{PROJECT, opened};
 use crate::wiring::FactsUnits;
 
-/// `forge serve <words>` (hidden): runs the server the words name until it ends. What it runs with is prepared from
-/// the project each time the server asks, so it keeps no catalog or plan while it runs.
+/// `forge serve <words>` (hidden): runs the server the words name until it ends, or (`start types`) starts the type
+/// service. A server is handed what it runs with: the type service by its starters (06.124), an MCP server once, as
+/// it starts (06.138).
 pub fn serve(ctx: &Context<'_>, words: &[String]) -> Result<Exit, AppError> {
     let target = ServeTarget::parse(words)?;
-    let project = crate::project::project(ctx, PROJECT, crate::project::WAITED)?;
-    let root = &crate::project::repository(&project)?.root;
+    let at = (PROJECT, crate::project::WAITED);
     let notes = |n: Note| ctx.out.note(&n);
-    let sw = ServeWorld { world: ctx.world, tools: &NoTools, forge: ctx.exe, root, notes: &notes };
-    forge_services::serve(&target, &mut FromProject { ctx }, sw)?;
+    match target {
+        ServeTarget::Types => {
+            let project = crate::project::project(ctx, at.0, at.1)?;
+            crate::project::repository(&project)?;
+            project.runtime(ctx.exe).serve_types(&NoTools, ctx.registry)?;
+        }
+        // 09.29: what SessionStart launches detached; the units whose rules need the service loaded (06.126)
+        ServeTarget::StartTypes => opened(ctx, at, |o| {
+            crate::check::checking(ctx, o, |c| {
+                let started = c.servers().start_types(&c.plan.type_units(|_| true), None)?;
+                started.notes.into_iter().for_each(notes);
+                Ok::<_, AppError>(())
+            })?
+        })?,
+        // 06.133: the root unit loaded, with the languages the project's MCP servers are given
+        ServeTarget::LspProxy { language } => opened(ctx, at, |o| {
+            crate::check::checking(ctx, o, |c| {
+                let started = c.servers().start_types(&[String::new()], None)?;
+                started.notes.into_iter().for_each(notes);
+                client::relay(&TypesClient::new(&started.socket, "", WAITS), language.as_str())?;
+                Ok::<_, AppError>(())
+            })?
+        })?,
+        ServeTarget::Mcp { server } => opened(ctx, at, |o| {
+            let config = crate::check::checking(ctx, o, |c| c.servers().mcp(&server))??;
+            o.stages.project().runtime(ctx.exe).run_mcp(&config, &notes)?;
+            Ok(())
+        })?,
+    }
     Ok(Exit::Done)
 }
 
-/// What servers run with, read from the project as it is when asked.
-struct FromProject<'a, 'b> {
-    ctx: &'a Context<'b>,
-}
-
-impl FromProject<'_, '_> {
-    /// `f` on the project's servers, prepared from its plan; 06.138: an MCP server's pin is installed first, under
-    /// `forge serve`'s trigger (full-report, 08.69).
-    fn with<R>(
-        &self,
-        f: impl FnOnce(&ProjectServers<'_, '_, '_>) -> Result<R, ServiceError>,
-    ) -> Result<R, ServiceError> {
-        let unavailable = |e: AppError| ServiceError::Unavailable(e.to_string());
-        opened(self.ctx, (PROJECT, crate::project::WAITED), |o| {
-            crate::check::checking(self.ctx, o, |c| f(&c.servers()))
-        })
-        .map_err(unavailable)?
-    }
-}
-
-impl Prepare for FromProject<'_, '_> {
-    fn types(&mut self, units: &[String]) -> Result<Prepared, ServiceError> {
-        self.with(|servers| {
-            let mut all = servers.plan.type_units(|_| true);
-            all.extend(units.iter().filter(|u| !all.contains(u)).cloned().collect::<Vec<_>>());
-            Ok(all
-                .into_iter()
-                .map(|unit| {
-                    let config = servers.types(&unit).map_err(|e| e.to_string());
-                    (unit, config)
-                })
-                .collect())
-        })
-    }
-
-    fn mcp(&mut self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
-        self.with(|servers| servers.mcp(server))
-    }
-}
-
-/// What a project's servers are prepared from: its plan, its units and the Project's tool table.
+/// What a project's servers are prepared from: its plan, its units and the Project's tool table; and the Project's
+/// runtime, which starts them.
 pub(crate) struct ProjectServers<'a, 'f, 'c> {
     pub(crate) world: &'a World,
     pub(crate) registry: &'a Registry,
@@ -97,6 +83,7 @@ pub(crate) struct ProjectServers<'a, 'f, 'c> {
     pub(crate) tools: &'a ToolTable<'a>,
     pub(crate) units: &'a FactsUnits,
     pub(crate) forge: &'a Path,
+    pub(crate) runtime: Runtime<'a>,
 }
 
 impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
@@ -104,30 +91,30 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
         self.plan.facts()
     }
 
-    /// Starts the type service when none answers and loads each of `units` (06.126), as `forge check` does; what
-    /// starting said, for the person.
-    /// `holder`: the session that holds the service while the returned hold lives (06.126: a check's own).
-    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> (Vec<Note>, Option<client::Held>) {
-        let starter = Starter::of(self.world, self.forge);
-        let mut notes: Vec<Note> = Vec::new();
-        let mut hold = None;
+    /// Starts the type service when none answers and loads each of `units` with the configuration prepared here
+    /// (06.124, 06.126): a unit whose configuration cannot be prepared is a note.
+    pub(crate) fn start_types(&self, units: &[String], holder: Option<&str>) -> Result<client::Started, ServiceError> {
+        let mut notes = Vec::new();
+        let mut configs = Vec::new();
         for unit in units {
-            let started = self.types(unit).and_then(|config| {
-                let place = Place::of(&self.world.home, self.root, &ServerName::Types, &self.world.env.tmpdir())?;
-                client::ensure(&config, &place, &starter)
-            });
-            match started {
-                Ok((client, n)) => {
-                    if let (None, Some(session)) = (&hold, holder) {
-                        hold = client.hold(session).ok();
-                    }
-                    n.into_iter().for_each(|n| forge_core::output::record(&mut notes, n));
-                }
-                Err(ServiceError::Disabled) => {}
+            match self.types(unit) {
+                Ok(config) => configs.push(config),
                 Err(e) => notes.push(Note::new(forge_core::output::NoteKind::Machine, e.to_string())),
             }
         }
-        (notes, hold)
+        let mut started = self.runtime.start_types(&configs, holder)?;
+        notes.into_iter().for_each(|n| forge_core::output::record(&mut started.notes, n));
+        Ok(started)
+    }
+
+    /// [`ProjectServers::start_types`] as `forge check` and pack tests ask it: what starting said, and the hold; with
+    /// servers off, nothing (06.119).
+    pub(crate) fn ensure_types(&self, units: &[String], holder: Option<&str>) -> (Vec<Note>, Option<Held>) {
+        match self.start_types(units, holder) {
+            Ok(started) => (started.notes, started.held),
+            Err(ServiceError::Disabled) => (Vec::new(), None),
+            Err(e) => (vec![Note::new(forge_core::output::NoteKind::Machine, e.to_string())], None),
+        }
     }
 
     /// Hands `f` how tools resolve in the unit `id` at `dir`: the Project's tool table, the unit's installed
@@ -206,7 +193,7 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// An MCP server (06.138), with the languages that hold in the project (06.141).
-    fn mcp(&self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
+    pub(crate) fn mcp(&self, server: &PathComponent) -> Result<McpConfig, ServiceError> {
         let tool = mcp::tool_for(self.facts().catalog().tools(), server.as_str())
             .ok_or_else(|| ServiceError::Unknown(server.to_string()))?;
         let holding: BTreeSet<String> = mcp::mcp_of(tool).map(|m| self.holding(m)).into_iter().flatten().collect();
@@ -278,26 +265,26 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 
     /// The MCP servers of the active tools with a server facet (10.32): their `.mcp.json` entry, files, tools and
-    /// plugin conflicts.
+    /// plugin conflicts. A server whose name cannot name its state files (`forge serve mcp <server>`) has none.
     pub(crate) fn mcp_servers(&self, specs: &ToolSpecs) -> Vec<Server> {
         let name = self.root.file_name().map_or_else(|| "project".to_owned(), |n| n.to_string_lossy().into_owned());
         self.mcp_holding()
             .into_iter()
-            .map(|(tool, section, holding)| {
+            .filter_map(|(tool, section, holding)| {
                 let tools = section.tools.as_ref();
-                Server {
+                Some(Server {
                     tool: tool.id.clone(),
                     tools: ServerTools {
                         server: section.server.clone(),
                         read: tools.map(|t| t.read.clone()).unwrap_or_default(),
                         edit: tools.map(|t| t.edit.clone()).unwrap_or_default(),
                     },
-                    entry: mcp_entry(&tool.id, section, specs),
+                    entry: mcp::entry(&tool.id, section, specs).ok()?,
                     files: project_files(section, &name, &holding),
                     // 10.33 (176): the runtime-state directories the facet names.
                     runtime: section.runtime.clone(),
                     conflicts: section.conflicts.as_ref().map(|c| c.plugins.clone()).unwrap_or_default(),
-                }
+                })
             })
             .collect()
     }
@@ -367,40 +354,6 @@ impl<'f, 'c> ProjectServers<'_, 'f, 'c> {
     }
 }
 
-/// A server's `.mcp.json` entry (10.32): Forge's `serve mcp` where Forge is installed, else the pinned server run
-/// without Forge (`start.without_forge`, from the directory Claude Code started in); its tools load with the
-/// session.
-fn mcp_entry(tool: &ToolId, mcp: &McpServe, specs: &ToolSpecs) -> Value {
-    let pin = specs.get(tool).and_then(|s| s.provision.as_ref());
-    let (package, version) = match pin {
-        Some(p) => match &p.source {
-            PinSource::Package(pk) => (pk.name.clone(), p.version.to_string()),
-            PinSource::Release(_) => (tool.to_string(), p.version.to_string()),
-        },
-        None => (tool.to_string(), String::new()),
-    };
-    let runtime = pin
-        .and_then(|p| match &p.source {
-            PinSource::Package(pk) => specs.installer(&pk.ecosystem),
-            PinSource::Release(_) => None,
-        })
-        .and_then(|i| i.provision.as_ref()?.installs.as_ref()?.runtime.as_ref().map(|r| r.version.clone()))
-        .unwrap_or_default();
-    let vars = [("runtime", runtime), ("package", package), ("version", version), ("tool", tool.to_string())];
-    let fill = |w: &str| vars.iter().fold(w.to_owned(), |t, (k, v)| t.replace(&format!("{{{k}}}"), v));
-    let mut words: Vec<String> = mcp.start.without_forge.iter().map(|w| fill(w)).collect();
-    let from_cwd = &mcp.start.from_cwd[..];
-    let args = mcp.start.args.iter().flat_map(|a| if a == "{project}" { from_cwd } else { std::slice::from_ref(a) });
-    words.extend(args.cloned());
-    let server = &mcp.server;
-    let words: Vec<String> = words.iter().map(|w| shell_word(w)).collect();
-    let command = format!(
-        "command -v claude-forge >/dev/null 2>&1 && exec claude-forge serve mcp {server}; exec {}",
-        words.join(" ")
-    );
-    serde_json::json!({"command": "sh", "args": ["-c", command], "alwaysLoad": true})
-}
-
 /// A server's project files (`files`), `{name}` the repository's name as a JSON string and each `{languages}` line
 /// one `- <id>` line per language that holds, at its indent.
 fn project_files(mcp: &McpServe, name: &str, languages: &[String]) -> Vec<(String, String)> {
@@ -420,12 +373,4 @@ fn project_files(mcp: &McpServe, name: &str, languages: &[String]) -> Vec<(Strin
             (path.clone(), text.replace("{name}", &quoted))
         })
         .collect()
-}
-
-/// A word for `sh`: as it is when it needs no quoting, else single-quoted.
-fn shell_word(w: &str) -> String {
-    let plain = !w.is_empty()
-        && w.chars()
-            .all(|c| c.is_ascii_alphanumeric() || matches!(c, '-' | '_' | '.' | '/' | '=' | ':' | ',' | '+' | '@'));
-    if plain { w.to_owned() } else { format!("'{}'", w.replace('\'', r"'\''")) }
 }

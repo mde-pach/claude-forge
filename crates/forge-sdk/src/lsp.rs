@@ -8,12 +8,11 @@ use std::path::{Path, PathBuf};
 
 use forge_core::file_uri::{path_of, uri};
 use forge_packs::model::support::ServedAsk;
-use forge_packs::model::tool_serve::TypesServer;
 use serde_json::{Value, json};
 
 use crate::types::{
     Asked, DiagFile, FileDiagnostics, Findings, JsonRpc, LanguageClients, LanguageConnection, Listener, Match, Pending,
-    ServedFile, ServerError, ServerLaunch, TypeServer,
+    ServedFile, ServerEntry, ServerError, ServerLaunch, TypeServer,
 };
 
 /// A started language server, with the documents it was shown: their versions and the hashes of their texts.
@@ -21,7 +20,7 @@ pub struct Lsp {
     conn: Box<dyn LanguageConnection>,
     info: Value,
     name: String,
-    server: TypesServer,
+    server: ServerEntry,
     /// The repository, and its URI (the workspace folder's).
     root: (PathBuf, String),
     versions: HashMap<String, (i64, u64)>,
@@ -49,9 +48,9 @@ impl Lsp {
         if launch.initialization.as_object().is_some_and(|o| !o.is_empty()) {
             params["initializationOptions"] = launch.initialization.clone();
         }
-        let did_not_start = |e: ServerError| ServerError::Failed(format!("{name} did not start: {e}"));
-        let conn = clients.start(launch, Box::new(wire)).map_err(did_not_start)?;
-        let info = conn.request("initialize", params).wait().map_err(did_not_start)?;
+        // why it did not start is said once, by the type service, which names the server
+        let conn = clients.start(launch, Box::new(wire))?;
+        let info = conn.request("initialize", params).wait()?;
         conn.notify("initialized", json!({}));
         let root = (launch.root.clone(), root);
         Ok(Lsp { conn, info, name, server: server.clone(), root, versions: HashMap::new() })
@@ -347,7 +346,7 @@ pub fn absolute(root: &Path, asked: &Asked) -> (Vec<PathBuf>, Vec<(PathBuf, Stri
 }
 
 /// The language id of `path` by its extension, from a server entry's `languages` (`*`: any other).
-pub fn language_id(server: &TypesServer, path: &Path) -> String {
+pub fn language_id(server: &ServerEntry, path: &Path) -> String {
     let ext = path.extension().and_then(|e| e.to_str()).unwrap_or("");
     server.languages.get(ext).or_else(|| server.languages.get("*")).cloned().unwrap_or_default()
 }

@@ -94,8 +94,3 @@ pub fn unavailable(no: NoLaunch, missing: &str, version: Option<&Version>) -> St
         }
     }
 }
-
-/// `{name}` placeholders of `template` filled from `values`; unknown ones kept.
-pub(crate) fn fill(template: &str, values: &[(String, String)]) -> String {
-    forge_core::template::render(template, |n| values.iter().find(|(k, _)| k == n).map(|(_, v)| v.clone()))
-}

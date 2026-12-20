@@ -13,7 +13,8 @@
 //! - [`audit`]: judging a tool's audit.
 //! - [`format`]: bytes formatted by the active formatter covering their path (a tool declaring `format`).
 //! - [`launch`]: a tool as the agent's own calls run it, through Forge's launcher on the session's PATH.
-//! - [`served`]: an operation a server answers, written as the command line's output.
+//! - [`served`]: the served port ([`served::Servers`]: the running servers every tool run and code question asks,
+//!   06.155) and an operation a server answers, written as the command line's output.
 //! - [`serve`]: launch candidates for forge-services.
 //! - [`sdk`]: the SDK's tool port ([`sdk::PackTools`]): pack code's operation calls, run and read here.
 //!

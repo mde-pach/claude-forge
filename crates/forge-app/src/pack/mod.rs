@@ -156,5 +156,7 @@ struct Shared<'d> {
     dir: &'d Path,
     previous: BTreeMap<String, String>,
     typed: BTreeSet<String>,
+    /// The repository's type service socket, as its Project's runtime places it.
+    socket: Option<PathBuf>,
     ready: bool,
 }

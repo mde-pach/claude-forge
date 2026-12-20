@@ -1,7 +1,7 @@
 //! The type service as the session uses it (09.29, 09.39, 09.66–09.68, 09.102): registered with at SessionStart
-//! (started detached when none answers, then waited for briefly so the session is registered in that same
-//! SessionStart), told the files a new turn found changed, asked after an edit (never started then), and left at
-//! SessionEnd.
+//! (its one starter launched detached, which starts it when none answers and loads the units; then waited for
+//! briefly so the session is registered in that same SessionStart), told the files a new turn found changed, asked
+//! after an edit (never started then), and left at SessionEnd.
 
 use std::collections::BTreeMap;
 use std::path::PathBuf;
@@ -14,8 +14,9 @@ use forge_project::model::{Audience, ScopePath};
 use forge_project::packs::Catalog;
 use forge_project::packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
+use forge_services::CallError;
 use forge_services::policy::{WAITS, Waits};
-use forge_services::server::{Place, ServerName};
+use forge_services::server::ServerName;
 use forge_services::types::client::{TypesClient, TypesError, label};
 
 use super::Live;
@@ -30,19 +31,9 @@ const HOOK_WAITS: Waits = Waits { ping: Duration::from_millis(300), question: Du
 /// The directory, under the session store, holding the base copies one type check compares with.
 const COPIES: &str = "types";
 
-/// The type service, for one unit: its place and the unit's client.
-struct Service {
-    place: Place,
-    client: TypesClient,
-}
-
-impl Service {
-    fn of(live: &Live<'_>, project: &Project, unit: &str, waits: Waits) -> Option<Service> {
-        let world = live.world;
-        let place = Place::of(&world.home, &project.root, &ServerName::Types, &world.env.tmpdir()).ok()?;
-        let client = TypesClient::new(place.socket.as_ref()?, unit, waits);
-        Some(Service { place, client })
-    }
+/// The running type service's client for `unit`, asking within `waits`; never a start.
+fn client(live: &Live<'_>, unit: &str, waits: Waits) -> Option<TypesClient> {
+    live.stages.project().runtime(live.ctx.exe).types_client(unit, waits)
 }
 
 /// Tells the type service what `effect` says: the session registered and its units loaded, files changed, the
@@ -53,51 +44,44 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
     };
     let session = live.env.session.as_str();
     match effect {
-        TypesEffect::Start(units) => {
-            for unit in units {
-                let Some(service) = Service::of(live, project, unit, HOOK_WAITS) else {
-                    continue;
-                };
-                if let Some(note) = start(live, &service, session) {
-                    forge_core::output::record(notes, note);
-                    return;
-                }
-                // the service prepares the unit, and starts its servers (06.124, 06.125)
-                let _ = service.client.load(None);
+        TypesEffect::Start(_) => {
+            if let Some(note) = client(live, "", HOOK_WAITS).and_then(|c| start(live, project, &c, session)) {
+                forge_core::output::record(notes, note);
             }
         }
         TypesEffect::Changed(paths) => {
             let used = live.session().is_ok_and(|s| !s.type_units.is_empty());
-            if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
-                let _ = service.client.changed(paths);
+            if let Some(client) = client(live, "", HOOK_WAITS).filter(|_| used) {
+                let _ = client.changed(paths);
             }
         }
         TypesEffect::Unregister => {
             let used = live.session().is_ok_and(|s| !s.type_units.is_empty());
-            if let Some(service) = Service::of(live, project, "", HOOK_WAITS).filter(|_| used) {
-                let _ = service.client.unregister(session);
+            if let Some(client) = client(live, "", HOOK_WAITS).filter(|_| used) {
+                let _ = client.unregister(session);
             }
         }
     }
 }
 
-/// Registers the session with the type service (09.29). When none answers, the one starter is launched detached
-/// (`forge serve start types`: the service's own start wait, under its supervision record's lock, a start in
-/// progress waited for, never doubled), and the session is registered as soon as the service answers within the
-/// SessionStart budget, which bounds this wait only, never the start; `FORGE_SERVERS=off` never starts one. The note
-/// that the session is not registered.
-fn start(live: &Live<'_>, service: &Service, session: &str) -> Option<Note> {
+/// Registers the session with the type service (09.29). The one starter is launched detached (`forge serve start
+/// types`: it starts the service when none answers, under its supervision record's lock and its own start wait, a
+/// start in progress waited for, never doubled, and loads each unit whose rules need it with the configuration it
+/// prepares, 06.124), and the session is registered as soon as the service answers within the SessionStart budget,
+/// which bounds this wait only, never the start; `FORGE_SERVERS=off` never starts one. The note that the session is
+/// not registered.
+fn start(live: &Live<'_>, project: &Project, client: &TypesClient, session: &str) -> Option<Note> {
     let world = live.world;
-    if world.env.servers() == Switch::Off || service.client.register(session).is_ok() {
+    if world.env.servers() == Switch::Off {
         return None;
     }
-    let inv = Invocation::new(live.ctx.exe).args(ServerName::start_types_args()).cwd(&service.place.root);
+    let inv = Invocation::new(live.ctx.exe).args(ServerName::start_types_args()).cwd(&project.root);
     if let Err(e) = world.proc.spawn_detached(&inv) {
         return Some(Note::new(NoteKind::Machine, format!("{} could not be started: {e}", label_of())));
     }
     let until = std::time::Instant::now() + live.budgets.types_start;
     loop {
-        if service.client.register(session).is_ok() {
+        if client.register(session).is_ok() {
             return None;
         }
         if std::time::Instant::now() >= until {
@@ -190,7 +174,7 @@ fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String),
 /// The new type errors of `files` against the turn's base (HEAD without a turn), from the running services only
 /// (09.66, 09.67): a service not running, or still loading the language, says nothing.
 pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>) -> Result<TypeAnswer, HookError> {
-    let project = live.project()?;
+    live.project()?;
     let mut answer = TypeAnswer::default();
     let asked = asked(live, files)?;
     if asked.is_empty() {
@@ -199,10 +183,10 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>)
     let copies = Copies { dir: live.scope.store.dir().join(COPIES).join(std::process::id().to_string()) };
     let waits = Waits { question: live.budgets.types_answer, ..HOOK_WAITS };
     for ((unit, lang), files) in asked {
-        let Some(service) = Service::of(live, project, &unit, waits) else {
+        let Some(client) = client(live, &unit, waits) else {
             continue;
         };
-        match service.client.ping() {
+        match client.ping() {
             Ok(status) if !status.loading.contains(&lang) => {}
             Ok(_) | Err(_) => continue,
         }
@@ -214,9 +198,9 @@ pub(super) fn errors(live: &Live<'_>, files: &[String], base: Option<&TurnBase>)
             };
             diag.push(DiagFile { path: f.clone(), base });
         }
-        match service.client.diagnostics(&lang, &diag, false) {
+        match client.diagnostics(&lang, &diag, false) {
             Ok(found) => answer.lines.extend(found.iter().map(line)),
-            Err(TypesError::NotRunning(_) | TypesError::Loading | TypesError::Stopping) => {}
+            Err(TypesError::Call(CallError::NotRunning(_)) | TypesError::Loading | TypesError::Stopping) => {}
             Err(e) => answer.notes.push(e.note()),
         }
     }

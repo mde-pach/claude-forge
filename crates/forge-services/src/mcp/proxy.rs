@@ -6,6 +6,7 @@ use std::sync::mpsc::{Sender, channel};
 
 use forge_core::output::Note;
 use forge_core::world::clock::Clock;
+use forge_core::world::env::Switch;
 use forge_core::world::proc::{Invocation, Proc};
 use forge_sdk::types::JsonRpc;
 use serde_json::{Value, json};
@@ -13,7 +14,7 @@ use serde_json::{Value, json};
 use super::{McpConfig, write_settings};
 use crate::child::{Child, Framing, Spawn, Stderr};
 use crate::error::ServiceError;
-use crate::lifecycle::{Event as Life, Runtime, State, Supervisor};
+use crate::lifecycle::{Event as Life, Refusal, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 
 /// The id of a replayed `initialize`, whose answer Claude Code must not see.
@@ -26,6 +27,8 @@ pub struct McpWorld<'a> {
     pub proc: &'a Proc,
     /// The clock.
     pub clock: &'a Clock,
+    /// `FORGE_SERVERS` (06.119), read once at the root.
+    pub servers: Switch,
     /// The supervision table.
     pub supervision: &'a Supervision,
     /// The waits.
@@ -56,6 +59,12 @@ impl Runtime for Proxy<'_, '_> {
         let Some((program, args)) = self.config.command.split_first() else {
             return Some(Life::StartFailed(format!("{} has no command", self.config.label)));
         };
+        // its settings file before it starts (06.139)
+        if let Some((path, settings)) = &self.config.settings
+            && let Err(e) = write_settings(path, settings)
+        {
+            return Some(Life::StartFailed(e.to_string()));
+        }
         let mut inv = Invocation::new(program).args(args).cwd(&self.config.root);
         if let Some((variable, dir)) = &self.config.home {
             // a home that cannot be made leaves the server to make its own, or fail as it says
@@ -100,12 +109,15 @@ fn send(w: &mut (impl Write + ?Sized), line: &str) {
     let _ = w.write_all(line.as_bytes()).and_then(|()| w.write_all(b"\n")).and_then(|()| w.flush());
 }
 
-/// Why the server is not running.
-fn ended(config: &McpConfig, state: &State) -> ServiceError {
-    match state {
-        State::GaveUp { why } => ServiceError::GaveUp { label: config.label.clone(), why: why.clone() },
-        State::Failed { why, .. } => ServiceError::Failed { label: config.label.clone(), why: why.clone() },
-        other => ServiceError::Failed { label: config.label.clone(), why: other.to_string() },
+/// Why the server is not running after a drive: the refusal the lifecycle decided, else the state its start
+/// ended in.
+fn ended(config: &McpConfig, driven: Result<(), Refusal>, state: &State) -> ServiceError {
+    let label = config.label.clone();
+    match (driven, state) {
+        (Err(refusal), _) => ServiceError::refused(refusal, &label),
+        (Ok(()), State::GaveUp { why }) => ServiceError::GaveUp { label, why: why.clone() },
+        (Ok(()), State::Failed { why, .. }) => ServiceError::Failed { label, why: why.clone() },
+        (Ok(()), other) => ServiceError::Failed { label, why: other.to_string() },
     }
 }
 
@@ -195,22 +207,19 @@ fn restart(
         State::Starting => Life::StartFailed("it exited while starting".to_owned()),
         _ => Life::Exited("it exited during the session".to_owned()),
     };
-    let _ = sup.drive(event, proxy.world.clock, proxy.world.supervision, proxy);
+    let driven = sup.drive(event, proxy.world.clock, proxy.world.supervision, proxy);
     let Some(server) = &proxy.server else {
-        return Err(ended(proxy.config, &sup.state));
+        return Err(ended(proxy.config, driven, &sup.state));
     };
     session.replay(server);
     Ok(())
 }
 
-/// Runs the MCP server of `config` for this session: writes its settings, then passes lines through until Claude
-/// Code closes stdin or the server gives up.
+/// Runs the MCP server of `config` for this session: each start writes its settings first (06.139), then lines pass
+/// through until Claude Code closes stdin or the server gives up.
 pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> {
     for n in &config.notes {
         (world.notes)(n.clone());
-    }
-    if let Some((path, settings)) = &config.settings {
-        write_settings(path, settings)?;
     }
     let (tx, rx) = channel::<Event>();
     read_stdin(tx.clone());
@@ -220,9 +229,12 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
     let (clock, policy) = (world.clock, world.supervision);
     // An MCP server has no socket: its configuration is fingerprinted only to mark it ready.
     let fingerprint = crate::server::Fingerprint::of(&json!({"command": config.command}));
-    let _ = sup.drive(Life::StartRequested, clock, policy, &mut proxy);
+    if world.servers == Switch::Off {
+        sup.step(Life::SwitchedOff, clock.since_epoch(), policy);
+    }
+    let driven = sup.drive(Life::StartRequested, clock, policy, &mut proxy);
     if proxy.server.is_none() {
-        return Err(ended(config, &sup.state));
+        return Err(ended(config, driven, &sup.state));
     }
     let mut session = Session::default();
     while let Ok(ev) = rx.recv() {
@@ -247,8 +259,6 @@ pub fn run(config: &McpConfig, world: McpWorld<'_>) -> Result<(), ServiceError> 
             Event::Server(..) | Event::ServerClosed(_) => {}
         }
     }
-    sup.step(Life::Stopped, clock.since_epoch(), policy);
-    sup.step(Life::Stopped, clock.since_epoch(), policy);
     proxy.stop();
     Ok(())
 }

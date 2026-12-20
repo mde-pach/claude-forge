@@ -26,23 +26,25 @@ use crate::lifecycle::{Event, Refusal, Runtime, State, Supervisor};
 use crate::policy::{Supervision, Waits};
 use crate::server::{Fingerprint, Place, ServerName};
 
-/// What starting a server needs from the World and the composition root.
+/// The one starter of every server (06.115): what starting one needs from the World. Only forge-project's runtime
+/// makes one ([`Starter::of`] is clippy-disallowed elsewhere), so every start goes through its record, its lock,
+/// its backoff and its one deadline.
 #[derive(Debug, Clone, Copy)]
 pub struct Starter<'a> {
     /// The cache and state roots.
-    pub home: &'a Home,
+    home: &'a Home,
     /// The process runner.
-    pub proc: &'a Proc,
+    proc: &'a Proc,
     /// The clock.
-    pub clock: &'a Clock,
+    clock: &'a Clock,
     /// `FORGE_SERVERS` (06.119), read once at the root.
-    pub servers: Switch,
+    servers: Switch,
     /// This Forge's executable: what runs `forge serve …`.
-    pub forge: &'a Path,
+    forge: &'a Path,
     /// The supervision table.
-    pub supervision: &'a Supervision,
+    supervision: &'a Supervision,
     /// The waits.
-    pub waits: &'a Waits,
+    waits: &'a Waits,
 }
 
 /// A server that answers.
@@ -143,11 +145,7 @@ impl Runtime for Starting<'_, '_> {
             }
             std::thread::sleep(starter.waits.poll);
         }
-        Some(Event::StartFailed(format!(
-            "not ready within {} s; see {}",
-            starter.supervision.start_wait.as_secs(),
-            self.place.log.display()
-        )))
+        Some(Event::StartFailed(crate::error::not_ready(starter.supervision.start_wait.as_secs(), &self.place.log)))
     }
 
     fn stop(&mut self) {
@@ -161,7 +159,8 @@ impl Runtime for Starting<'_, '_> {
 }
 
 impl<'a> Starter<'a> {
-    /// The World's starter, with Forge's supervision and waits; `forge` is this Forge's executable.
+    /// The World's starter, with Forge's supervision and waits; `forge` is this Forge's executable. Made by
+    /// forge-project's runtime alone.
     pub fn of(world: &'a forge_core::world::World, forge: &'a Path) -> Starter<'a> {
         Starter {
             home: &world.home,
@@ -215,6 +214,11 @@ impl<'a> Starter<'a> {
                 log: place.log.clone(),
             }),
         }
+    }
+
+    /// The waits its clients ask with.
+    pub fn waits(&self) -> &'a Waits {
+        self.waits
     }
 
     /// The state `forge status` reports for a server (06.119: `disabled` when servers are off).

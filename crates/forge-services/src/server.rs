@@ -61,8 +61,10 @@ impl fmt::Display for ServerName {
     }
 }
 
-/// Where a server lives on disk (spec 12's layout).
+/// Where a server lives on disk (spec 12's layout). Only forge-project's runtime places a server ([`Place::of`] is
+/// clippy-disallowed elsewhere).
 #[derive(Debug, Clone, PartialEq, Eq)]
+#[non_exhaustive]
 pub struct Place {
     /// The repository, absolute.
     pub root: PathBuf,
@@ -75,21 +77,24 @@ pub struct Place {
 }
 
 impl Place {
-    /// The place of `name` in the repository at `root`; `tmpdir` takes a socket path too long for its own directory
-    /// (06.124).
-    pub fn of(home: &Home, root: &Path, name: &ServerName, tmpdir: &Path) -> Result<Place, ServiceError> {
-        let repo = RepoId::of_root(root)
-            .map_err(|e| ServiceError::Repository { root: root.to_path_buf(), why: e.to_string() })?;
+    /// The place of `name` in the repository at `root` with the id `repo`; `tmpdir` takes a socket path too long for
+    /// its own directory (06.124).
+    pub fn of(
+        home: &Home,
+        (root, repo): (&Path, &RepoId),
+        name: &ServerName,
+        tmpdir: &Path,
+    ) -> Result<Place, ServiceError> {
         let stem = PathComponent::parse(&name.stem()).map_err(|e| ServiceError::Name(e.to_string()))?;
         let socket = match name {
-            ServerName::Types => Some(home.types_socket(&repo)),
+            ServerName::Types => Some(home.types_socket(repo)),
             ServerName::Mcp { .. } => None,
         };
         Ok(Place {
             root: root.to_path_buf(),
             socket: socket.map(|s| socket::address(&s, tmpdir)),
-            log: home.server_log(&repo, &stem),
-            record: home.supervision_record(&repo, &stem),
+            log: home.server_log(repo, &stem),
+            record: home.supervision_record(repo, &stem),
         })
     }
 }
@@ -108,11 +113,6 @@ impl Fingerprint {
         h.update(b"\n");
         h.update(configuration.to_string().as_bytes());
         Fingerprint(hex(&h.finalize()))
-    }
-
-    /// The hex digits.
-    pub fn as_str(&self) -> &str {
-        &self.0
     }
 }
 

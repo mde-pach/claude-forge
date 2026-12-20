@@ -1,32 +1,34 @@
 //! What a unit's type service runs with ([`TypesConfig`]), prepared from the tools whose `serve.types` the unit's
 //! active rules ask (06.125, 06.120, 06.123), with each language's server chosen and its `configuration` rendered
-//! (06.152). Its starters and the service prepare it the same way, so they agree on the fingerprint (06.121).
+//! (06.152). Only its starters prepare it: they hand it to the service in `load` (06.124), which never reads the
+//! project, so the fingerprint it runs with is the one its starter prepared (06.121).
 
 use std::collections::BTreeMap;
 
 use forge_tools::serve::{Launchable, NoLaunch};
 use std::path::{Path, PathBuf};
 
-use forge_core::glob::Globs;
+use forge_core::glob::{Dialect, Globs};
 use forge_core::ids::ToolId;
 use forge_core::version::Version;
 use forge_packs::model::support::Tool;
-use forge_packs::model::tool_serve::{ServerRoot, TypesServe, TypesServer};
+use forge_packs::model::tool_serve::{ServerRoot, TypesServe};
 use forge_sdk::Registry;
 use forge_sdk::kind::TypeService;
-use forge_sdk::types::TypeServiceCode;
+use forge_sdk::types::ServerEntry;
+use serde::{Deserialize, Deserializer, Serialize, Serializer};
 use serde_json::{Value, json};
 
 use crate::launch::{Package, Resolution, command_of, path_of, unavailable};
 use crate::server::Fingerprint;
 
 /// The server a language runs, as resolved: its command line and its rendered configuration.
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Launched {
     /// The command line (the launch candidate that resolved, then the entry's `args`).
     pub command: Vec<String>,
-    /// The server entry.
-    pub server: TypesServer,
+    /// What the server entry says that the running server reads.
+    pub server: ServerEntry,
     /// Its `configuration`, rendered (06.152).
     pub settings: Value,
     /// Its `initialization`, rendered (06.152).
@@ -36,14 +38,15 @@ pub struct Launched {
 }
 
 /// One language of a unit's type service.
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct Language {
     /// The tool whose `serve.types` it is.
     pub tool: ToolId,
     /// How notes name it (`serve.types.label`).
     pub label: String,
-    /// Its `type-service` code; `None`: the server only answers its served operations (06.155).
-    pub code: Option<TypeServiceCode>,
+    /// The name of its `type-service` code, compiled into this Forge (checked at load, 06.143); `None`: the server
+    /// only answers its served operations (06.155).
+    pub code: Option<String>,
     /// Its server, or why none can run (the note's text: 06.120, 06.123).
     pub launch: Result<Launched, String>,
     /// Whether its server loads the project in the background once started (`preload`); else it waits for the
@@ -60,8 +63,8 @@ pub struct Language {
     pub key: Fingerprint,
 }
 
-/// A unit's type service configuration.
-#[derive(Debug, Clone)]
+/// A unit's type service configuration: what its starter hands the service (06.124).
+#[derive(Debug, Clone, Serialize, Deserialize)]
 pub struct TypesConfig {
     /// The repository, absolute.
     pub root: PathBuf,
@@ -75,11 +78,23 @@ pub struct TypesConfig {
     /// The slot each LSP language (`serve.lsp.languages`) is relayed to (06.133).
     pub relays: BTreeMap<String, String>,
     /// Files of the roles marked `type_environment` (03.51): a change to one restarts the servers (06.128).
+    #[serde(serialize_with = "patterns", deserialize_with = "file_globs")]
     pub environment: Globs,
     /// The unit's files, repository-relative: what its servers' code is handed (not part of the fingerprint).
     pub files: Vec<String>,
     /// What it runs with (06.121).
     pub fingerprint: Fingerprint,
+}
+
+/// Globs as their written patterns.
+fn patterns<S: Serializer>(globs: &Globs, s: S) -> Result<S::Ok, S::Error> {
+    s.collect_seq(globs.patterns())
+}
+
+/// Repository file globs (spec 03's dialect, the roles') from their written patterns.
+fn file_globs<'de, D: Deserializer<'de>>(d: D) -> Result<Globs, D::Error> {
+    let patterns = Vec::<String>::deserialize(d)?;
+    Globs::new(&patterns, Dialect::FILES).map_err(serde::de::Error::custom)
 }
 
 /// What preparing a unit's service needs.
@@ -118,13 +133,14 @@ pub enum PrepareError {
     },
 }
 
-/// Prepares one tool's language (its `serve.types`); also returns what its fingerprint covers.
+/// Prepares one tool's language (its `serve.types`); also returns what its fingerprint covers, and whether its
+/// server opens the repository's folder (`root: repository`, 06.124).
 fn language(
     tool: &Tool,
     types: &TypesServe,
-    code: Option<TypeServiceCode>,
+    code: Option<String>,
     input: &mut TypesInput<'_, '_>,
-) -> (Language, Value) {
+) -> (Language, Value, bool) {
     let declared = types.package.as_ref();
     let package = declared.map_or_else(Package::default, |p| Package {
         installed: (input.resolution.installed)(&p.ecosystem, &p.name),
@@ -172,11 +188,13 @@ fn language(
         let settings = rendered(Value::Object(entry.configuration.clone().into_iter().collect()));
         let initialization = rendered(Value::Object(entry.initialization.clone().into_iter().collect()));
         let unresolved = tool.diagnostics.unresolved.as_ref().map(|u| u.pattern.as_str().to_owned());
-        Ok((Launched { command, server: entry.clone(), settings, initialization, unresolved }, (version, layer)))
+        let (server, repository) = (ServerEntry::of(entry), entry.root == ServerRoot::Repository);
+        Ok((Launched { command, server, settings, initialization, unresolved }, (version, layer), repository))
     })();
     let file = tool.provenance.hash.to_string();
+    let repository = launch.as_ref().is_ok_and(|(_, _, r)| *r);
     let covered = match &launch {
-        Ok((l, (version, layer))) => json!({"tool": tool.id.as_str(), "file": file, "command": l.command,
+        Ok((l, (version, layer), _)) => json!({"tool": tool.id.as_str(), "file": file, "command": l.command,
             "version": version, "settings": l.settings, "initialization": l.initialization, "layer": layer}),
         Err(why) => json!({"tool": tool.id.as_str(), "file": file, "unavailable": why}),
     };
@@ -184,14 +202,14 @@ fn language(
         tool: tool.id.clone(),
         label: types.label.clone(),
         code,
-        launch: launch.map(|(l, _)| l),
+        launch: launch.map(|(l, _, _)| l),
         preload: types.preload,
         watch: types.watch.clone(),
         lazy: false,
         folder: String::new(),
         key: Fingerprint::default(),
     };
-    (language, covered)
+    (language, covered, repository)
 }
 
 /// A `configuration` value with the values its strings name (06.152): a string naming one (`{name}`,
@@ -249,18 +267,18 @@ pub fn prepare(mut input: TypesInput<'_, '_>) -> Result<TypesConfig, PrepareErro
             continue;
         };
         let code = match &tool.type_service {
-            Some(code_ref) => Some(
+            Some(code_ref) => {
                 input
                     .registry
                     .get::<TypeService>(code_ref)
-                    .map_err(|e| PrepareError::Code { tool: tool.id.clone(), why: e.to_string() })?,
-            ),
+                    .map_err(|e| PrepareError::Code { tool: tool.id.clone(), why: e.to_string() })?;
+                Some(code_ref.name().as_str().to_owned())
+            }
             None => None,
         };
-        let (mut language, fp) = language(tool, types, code, &mut input);
+        let (mut language, fp, repository) = language(tool, types, code, &mut input);
         language.lazy = lazy;
         let slot = tool.server_slot().unwrap_or_else(|| types.language.clone());
-        let repository = language.launch.as_ref().is_ok_and(|l| l.server.root == ServerRoot::Repository);
         language.folder = if repository { String::new() } else { input.folder.clone() };
         language.key = Fingerprint::of(&json!({"slot": slot, "server": fp, "folder": language.folder}));
         covered.insert(slot.clone(), json!({"server": fp, "lazy": lazy, "folder": language.folder}));
