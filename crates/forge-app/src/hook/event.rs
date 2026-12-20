@@ -60,13 +60,6 @@ impl EventName {
         self.get_str("claude").unwrap_or_default()
     }
 
-    /// Whether the session store stays locked while the event is decided (09.107): every event whose decision
-    /// is quick. Events that run checks or wait on services read the store, decide unlocked, then apply their
-    /// effects as updates under the lock.
-    pub(crate) fn locks_while_deciding(self) -> bool {
-        !matches!(self, EventName::PostTool | EventName::PostToolTypes | EventName::Stop | EventName::SessionStart)
-    }
-
     /// The trigger the hook runs under (08.69): the Stop hook's turn-end check, every other hook on the agent's hot
     /// path (after-edit).
     pub(crate) fn trigger(self) -> forge_check::Trigger {

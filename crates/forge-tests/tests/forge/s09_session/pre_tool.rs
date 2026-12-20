@@ -84,6 +84,10 @@ fn s09_44_the_agents_path_dirs_may_be_read_not_changed() {
     s.pre_tool(&s.bash(&format!("ls {}", dir.display()))).not_refused();
     s.pre_tool(&s.write(&dir.join("ruff").display().to_string(), "x")).denies(INTERNALS);
     s.pre_tool(&s.read(&format!("{}/../../tools", dir.display()))).denies(INTERNALS);
+    // reached through a link to the cache root, the same dir is still a PATH dir
+    std::os::unix::fs::symlink(p.cache_root(), p.path("cache")).expect("link");
+    s.pre_tool(&s.read("cache/path/ruff/ruff")).not_refused();
+    s.pre_tool(&s.write("cache/path/ruff/ruff", "x")).denies(INTERNALS);
 }
 
 #[test]

@@ -4,7 +4,7 @@
 use forge_apply::desired::norms::Written;
 
 use super::{Ctx, Effect};
-use crate::hook::cache::PackNorms;
+use forge_project::PackNorms;
 
 /// A pack's name as the agent reads it: the last segment of its id.
 fn shown(pack: &str) -> &str {
@@ -34,10 +34,10 @@ fn updates(packs: &[PackNorms], files: &Written) -> Vec<String> {
 
 /// The norm updates not told yet this session, as one text, and the effect remembering them.
 pub(super) fn untold(ctx: &Ctx<'_>) -> (Option<String>, Option<Effect>) {
-    let Ok(plan) = ctx.ports.plan() else {
+    let Ok(snapshot) = ctx.ports.session_plan() else {
         return (None, None);
     };
-    let fresh: Vec<String> = updates(&plan.norms, &ctx.ports.norms_files())
+    let fresh: Vec<String> = updates(&snapshot.norms, &ctx.ports.norms_files())
         .into_iter()
         .filter(|u| !ctx.state.norms_told.contains(u))
         .collect();

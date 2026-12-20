@@ -22,9 +22,9 @@ use crate::project::Project;
 
 /// The tool table's answer to whether a tool is configured for a unit, as a plan asked it (09.20).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
-pub struct ToolAnswer {
+pub(crate) struct ToolAnswer {
     /// The tool.
-    pub tool: String,
+    pub tool: ToolId,
     /// The unit's directory.
     pub unit: String,
     /// The answer.
@@ -64,7 +64,7 @@ fn kept<T>(
     cell.get_or_init(make).as_ref().map_err(Clone::clone)
 }
 
-/// The tool table's answers, as the plan asks them, each recorded for the hook cache's check (09.20).
+/// The tool table's answers, as the plan asks them, each recorded for the snapshot's freshness (09.20).
 struct ToolsConfigured<'a, 'w> {
     table: &'a ToolTable<'w>,
     asked: &'a Mutex<Vec<ToolAnswer>>,
@@ -73,7 +73,7 @@ struct ToolsConfigured<'a, 'w> {
 impl ToolConfigs for ToolsConfigured<'_, '_> {
     fn configured(&self, tool: &ToolId, unit_dir: &str) -> bool {
         let configured = self.table.configured(tool, unit_dir);
-        let answer = ToolAnswer { tool: tool.to_string(), unit: unit_dir.to_owned(), configured };
+        let answer = ToolAnswer { tool: tool.clone(), unit: unit_dir.to_owned(), configured };
         let mut asked = self.asked.lock().unwrap_or_else(PoisonError::into_inner);
         if !asked.contains(&answer) {
             asked.push(answer);
@@ -188,14 +188,7 @@ impl<'s, 'e> Stages<'s, 'e> {
     }
 
     /// The tool table's answers the plan was built with (09.20).
-    pub fn tool_answers(&self) -> Vec<ToolAnswer> {
+    pub(crate) fn tool_answers(&self) -> Vec<ToolAnswer> {
         self.cells.asked.lock().unwrap_or_else(PoisonError::into_inner).clone()
-    }
-
-    /// Whether the tool table still answers as it did when a plan was built from these inputs (09.20).
-    pub fn tools_same(&self, answers: &[ToolAnswer]) -> bool {
-        self.tools().is_ok_and(|table| {
-            answers.iter().all(|a| ToolId::parse(&a.tool).is_ok_and(|t| table.configured(&t, &a.unit) == a.configured))
-        })
     }
 }

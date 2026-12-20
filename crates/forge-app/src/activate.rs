@@ -107,7 +107,7 @@ pub fn activate(ctx: &Context<'_>) -> u8 {
     let Ok(project) = crate::project::project(ctx, PROJECT, HOT_PATH) else { return 0 };
     let Some(Repository { root, id: repo }) = project.repository() else { return 0 };
     let file = forge_core::state::StateFile::<Option<Kept>>::new(&world.home, world.home.activation(repo));
-    let plan = crate::exec::plan_key(world, repo);
+    let plan = project.snapshot_key();
     let kept = file.read();
     let before = kept.as_ref().map(|k| k.active.clone()).unwrap_or_default();
     let now = match kept.filter(|k| k.plan == plan && k.identities == k.now(world)) {

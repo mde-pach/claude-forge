@@ -1,7 +1,7 @@
 //! Norms files (spec 05.3–05.9): one file per active pack for the norms holding in all of its units, one per
 //! distinct narrower unit set, with `paths:` frontmatter where the root unit is not among them.
 
-use std::collections::{BTreeMap, BTreeSet};
+use std::collections::BTreeMap;
 use std::path::Path;
 
 use forge_core::hash::Sha256Hex;
@@ -107,27 +107,17 @@ fn file_name(stem: &str, dirs: &[String], pack_dirs: &[String]) -> String {
     format!("{RULES_DIR}/{stem}-{}.md", &hash[..SET_HASH])
 }
 
-/// The norms of a project plan by file, each text once.
+/// The norms of a project plan by file: the norms that hold, each text once (`Plan::holding_norms`).
 fn by_file(plan: &Plan<'_, '_>) -> BTreeMap<String, NormsFile> {
     let units = plan.facts().units();
-    let mut seen: BTreeSet<String> = BTreeSet::new();
     let mut out: BTreeMap<String, NormsFile> = BTreeMap::new();
-    for pack in plan.facts().catalog().packs() {
-        let Some(pack_at) = plan.activation().at(&pack.id) else {
+    for (n, text) in plan.holding_norms() {
+        let (Some(pack_at), Some(at)) = (plan.activation().at(&n.pack.id), n.placement.at()) else {
             continue;
         };
-        let pack_dirs = pack_at.dirs(units);
-        let stem = stem(pack.id.as_str());
-        for n in plan.norms().iter().filter(|n| n.pack.id == pack.id) {
-            let Some(at) = n.placement.at() else { continue };
-            let text = n.norm.text.trim().to_owned();
-            if text.is_empty() || !seen.insert(text.clone()) {
-                continue;
-            }
-            let dirs = at.dirs(units);
-            let name = file_name(&stem, &dirs, &pack_dirs);
-            out.entry(name).or_insert_with(|| NormsFile { dirs, texts: Vec::new() }).texts.push(text);
-        }
+        let dirs = at.dirs(units);
+        let name = file_name(&stem(n.pack.id.as_str()), &dirs, &pack_at.dirs(units));
+        out.entry(name).or_insert_with(|| NormsFile { dirs, texts: Vec::new() }).texts.push(text);
     }
     out
 }

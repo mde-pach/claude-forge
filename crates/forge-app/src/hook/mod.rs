@@ -7,7 +7,6 @@
 //! `forge-failure` note and no opinion: it never denies, asks or blocks (09.108).
 
 mod budgets;
-mod cache;
 mod decide;
 mod error;
 pub(crate) mod event;
@@ -30,7 +29,6 @@ use crate::Context;
 use forge_core::world::env::Forced;
 
 pub use crate::hook::budgets::{Budgets, TextCap};
-pub(crate) use crate::hook::cache::PlanCache;
 pub use crate::hook::decide::{EnvFile, Rewake, Settings, Terminal};
 pub use crate::hook::error::HookError;
 pub use crate::hook::event::EventName;
@@ -113,20 +111,10 @@ fn keeps_state(scope: &Scope) -> bool {
     scope.project.as_ref().is_some_and(|p| p.applied == Applied::Yes) || scope.level == Level::User
 }
 
-/// Decides and performs one event: the store locked while deciding quick events, else only while applying.
+/// Decides one event over the session's state as read once, then performs its effects, each a change the store makes
+/// under its own lock on the item as it is then (09.107).
 fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_>) -> (Response, Vec<Note>) {
-    let mut notes = Vec::new();
-    let stateful = keeps_state(scope);
-    let mut lock = None;
-    if stateful && envelope.name.locks_while_deciding() {
-        match scope.store.lock() {
-            Ok(l) => lock = Some(l),
-            Err(e) => {
-                notes.push(Note::new(NoteKind::ForgeFailure, format!("The session store could not be locked: {e}")))
-            }
-        }
-    }
-    let state = if stateful { scope.store.load() } else { store::SessionState::default() };
+    let state = if keeps_state(scope) { scope.store.load() } else { store::SessionState::default() };
     let repository = match scope.level {
         Level::Project => scope.project.as_ref().map(|p| (p.root.as_path(), &p.repo)),
         Level::User => None,
@@ -134,7 +122,7 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
     let project =
         forge_project::Project::hook(ctx.world, ctx.inventory(), (scope.level, envelope.name.trigger()), repository);
     let kept = Kept::default();
-    let response = project.with(|stages| {
+    project.with(|stages| {
         let live = Live::new(ctx, scope, *stages, &kept, (envelope, &state, fixed.budgets));
         let reviewer = match &envelope.actor {
             Actor::Subagent { id, kind: AgentKind::Reviewer } => {
@@ -144,15 +132,10 @@ fn answer(ctx: Context<'_>, scope: &Scope, envelope: &Envelope, fixed: &Fixed<'_
         };
         let ctx = Ctx { env: envelope, scope, state: &state, ports: &live, fixed, reviewer };
         let decision = decide(&ctx);
-        if !decision.effects.is_empty() && lock.is_none() && stateful {
-            lock = scope.store.lock().ok();
+        let mut notes = runtime::perform(&live, decision.effects);
+        if let Some(snapshot) = live.read_snapshot() {
+            notes.extend(snapshot.notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
         }
-        notes.extend(runtime::perform(&live, decision.effects));
-        drop(lock);
-        if let Some(plan) = live.read_session() {
-            notes.extend(plan.config_notes.iter().map(|t| Note::new(NoteKind::Config, t.clone())));
-        }
-        decision.response
-    });
-    (response, notes)
+        (decision.response, notes)
+    })
 }

@@ -6,9 +6,9 @@ use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 
 use forge_check::Trigger;
-use forge_core::hash::Sha256Hex;
 use forge_core::world::World;
 use forge_core::world::home::RepoId;
+use forge_packs::ids::EcosystemId;
 use forge_packs::model::items::Level;
 use forge_packs::source::{FileTree, Inputs as Load};
 use forge_packs::{BundledChecks, Catalog, Issue, PersonalConfig, ProjectConfig};
@@ -18,9 +18,6 @@ use crate::error::ProjectError;
 use crate::inputs::{Inputs, Listing, PERSONAL_FILE, PROJECT_FILE, Packs, Repository, UnknownId};
 use crate::runtime::Runtime;
 use crate::stages::{Cells, Stages};
-
-/// `.forge/` directories that are Forge's outputs, not inputs of the stages.
-const OUTPUT_DIRS: &[&str] = &["tools", "personal"];
 
 /// The catalog: loaded once from these packs, or lent.
 enum CatalogCell<'w> {
@@ -269,67 +266,16 @@ impl<'w> Project<'w> {
         if unknown.is_empty() { Ok(()) } else { Err(ProjectError::UnknownIds(unknown)) }
     }
 
+    /// The packages a manifest's text declares (03.24), `path` relative to its unit: what an edit would add to it
+    /// is read without the project facts (04.111).
+    pub fn declared_in(&self, path: &str, text: &str) -> Result<BTreeSet<(EcosystemId, String)>, ProjectError> {
+        Ok(forge_model::declared_in(self.catalog()?, self.code.registry, path, text))
+    }
+
     /// Hands `f` the stages, each built at most once while `f` runs (decision 6: the plan borrows the facts and the
     /// catalog, so they live in this frame and never outlive the Project).
     pub fn with<'e, R>(&'e self, f: impl for<'s> FnOnce(&'s Stages<'s, 'e>) -> R) -> R {
         let cells = Cells::default();
         f(&Stages::new(self, &cells))
-    }
-
-    /// The fingerprint of what the stages are built from (09.20): this Forge's version, `forge.yaml`, the personal
-    /// file and the project's packs and items (`.forge/`, Forge's own outputs aside) by their bytes, then the files
-    /// `also` names (shown as given) and the repository files `files`.
-    pub fn fingerprint(&self, also: &[(&str, &Path)], files: &BTreeSet<&String>) -> String {
-        let mut text = format!("forge {}\n", forge_core::FORGE_VERSION);
-        for (shown, path) in also {
-            add_file(&mut text, shown, path);
-        }
-        if let Some(root) = self.root() {
-            add_file(&mut text, PROJECT_FILE, &root.join(PROJECT_FILE));
-            add_file(&mut text, PERSONAL_FILE, &root.join(PERSONAL_FILE));
-            let forge = root.join(".forge");
-            if let Ok(rd) = std::fs::read_dir(&forge) {
-                let mut dirs: Vec<PathBuf> = rd
-                    .flatten()
-                    .map(|e| e.path())
-                    .filter(|p| p.file_name().is_none_or(|n| !OUTPUT_DIRS.iter().any(|o| n == *o)))
-                    .collect();
-                dirs.sort();
-                for d in dirs {
-                    if d.is_dir() {
-                        add_tree(&mut text, root, &d);
-                    } else {
-                        let shown = d.strip_prefix(root).unwrap_or(&d).to_string_lossy().into_owned();
-                        add_file(&mut text, &shown, &d);
-                    }
-                }
-            }
-            for p in files {
-                add_file(&mut text, p, &root.join(p));
-            }
-        }
-        Sha256Hex::of_bytes(text.as_bytes()).as_str().to_owned()
-    }
-}
-
-fn add_file(text: &mut String, shown: &str, path: &Path) {
-    let digest =
-        std::fs::read(path).map_or_else(|_| "absent".to_owned(), |b| Sha256Hex::of_bytes(&b).as_str().to_owned());
-    text.push_str(&format!("{shown}\t{digest}\n"));
-}
-
-fn add_tree(text: &mut String, root: &Path, dir: &Path) {
-    let Ok(rd) = std::fs::read_dir(dir) else {
-        return;
-    };
-    let mut entries: Vec<PathBuf> = rd.flatten().map(|e| e.path()).collect();
-    entries.sort();
-    for p in entries {
-        let shown = p.strip_prefix(root).unwrap_or(&p).to_string_lossy().into_owned();
-        if p.is_dir() {
-            add_tree(text, root, &p);
-        } else {
-            add_file(text, &shown, &p);
-        }
     }
 }

@@ -222,20 +222,19 @@ repository pins, the per-user cache, state and config roots, and how an install 
 | `<repo-id>/notes/hooks.json` | The notes the repository's hooks record (09 Formats, "Notes file"). |
 | `<repo-id>/record.toml` | The machine record (chapter 10). |
 | `<repo-id>/memory` | What Forge observed of the repository's files, kept between commands (03.64). |
-| `<repo-id>/plan/` | The session plan cache (09.20). |
+| `<repo-id>/snapshot.json` | The session plan's snapshot: what the hooks read of it, with the answers it was built from (09.20). |
 | `<repo-id>/launch.json` | The launches `forge exec` made, kept for the session plan they were made under (06.102). |
 | `<repo-id>/activation.json` | The environments `forge activate` found, with what finding them read. |
 | `<repo-id>/runs/<run-id>/` | One run's scratch directory, removed when the run ends (08.63). |
 | `<repo-id>/rules/<rule id>/` | One rule's state directory, `{state_dir}` to its shell actions, kept across runs (04.131). |
 | `<repo-id>/verdicts.log` | The reviewer's verdicts, one line each (09.97). |
 | `<repo-id>/sessions/<session>/` | One session's state (chapter 09). |
-| `<repo-id>/sessions/<session>/lock` | The lock a hook holds while it decides on the whole session store (09.107). |
 | `<repo-id>/capabilities.log` | The capability selector's decisions and the agent's loads (chapter 05). |
 | `<repo-id>/<server>.log` | The log of one of the repository's servers (chapter 06). |
 | `<repo-id>/<server>.supervision.json` | One server's supervision record (06.114): its state and recent restarts, kept by its starters and itself; its lock serialises its starters (06.115). |
 | `<repo-id>/tools/failures.json` | The repository's failure memory: failed pin installs, by tool and version (06.94). |
 | `facts/tool-versions.json` | What each tool executable reports (its version, 06.12), shared by every repository. |
 | `facts/git-exe` | The git executable behind macOS's `/usr/bin/git`, found once. |
-| `user/` | The user level's state, laid out as a repository's: `sessions/`, `notes/hooks.json` (09 Formats, "Notes file"), `plan/`, `verdicts.log`. |
+| `user/` | The user level's state, laid out as a repository's: `sessions/`, `notes/hooks.json` (09 Formats, "Notes file"), `snapshot.json`, `verdicts.log`. |
 | `user/selector/consent`, `user/selector/key` | The capability selector's consent and key (05.40). |
 | `<dir>/.<name>.lock` | The lock of the state file `<dir>/<name>` (12.44). |

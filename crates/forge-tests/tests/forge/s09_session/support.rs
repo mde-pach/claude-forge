@@ -4,7 +4,7 @@
 use std::fs;
 use std::path::Path;
 
-pub(crate) use forge_tests::files::{age, mtimes, tree, wait_until};
+pub(crate) use forge_tests::files::{age, tree, wait_until};
 pub(crate) use forge_tests::fixtures::*;
 pub(crate) use forge_tests::record::pin_version;
 

@@ -418,6 +418,23 @@ fn s09_107_b_two_after_edit_runs_at_once_keep_both_rules_told_as_not_enforced() 
     s.write_through("c.txt", "three\n").post.context_lacks("Forge is not checking");
 }
 
+#[test]
+fn s09_107_c_two_calls_decided_at_once_both_count() {
+    // a behaviour refusing the third `make` in a row: two decided at once count as two
+    let builds = json!({
+        "description": "Several builds in a row.",
+        "behaviour": {"count": [{"kind": "build", "limit": 3, "calls": [{"command": {"name": ["make"]}}]}], "decision": "deny"},
+        "tests": {"match": [[{"command": "make"}, {"command": "make"}, {"command": "make"}]], "no_match": [[{"command": "ls"}]]},
+    });
+    let p = ready(&[Pack::new("acme").policy("builds", builds)]);
+    let s = p.session();
+    let make = |id: &str| json!({"tool_name": "Bash", "tool_input": {"command": "make build"}, "tool_use_id": id});
+    for r in s.hooks_at_once(&[("pre-tool", "PreToolUse", make("a")), ("pre-tool", "PreToolUse", make("b"))]) {
+        r.not_refused();
+    }
+    s.pre_tool(&s.bash("make build")).denies("Several builds in a row.");
+}
+
 /// A project of `n` files in the proportions of a real one: Python packages (two thirds), their docs, YAML configs
 /// and shell scripts, under nested directories; applied and committed.
 fn sized_project(n: usize) -> Project {

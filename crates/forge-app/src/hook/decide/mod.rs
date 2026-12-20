@@ -18,10 +18,9 @@ use forge_check::{AdviceLedger, ApprovedTests, TestEdit};
 use forge_core::ids::RuleId;
 use forge_core::output::Note;
 use forge_core::world::env::Forced;
-use forge_guard::{BehaviourCounts, BehaviourState, CallDecision, Line, Moment, ToolCall};
+use forge_guard::{BehaviourCounts, BehaviourEffect, CallDecision, Line, Moment, ToolCall};
 
 use crate::hook::budgets::Budgets;
-use crate::hook::cache::{ServerTool, SessionPlan};
 use crate::hook::error::HookError;
 use crate::hook::event::{Call, EditChange, Envelope, HookEvent, Tool, ToolUseId};
 use crate::hook::response::{Response, Verdict};
@@ -31,11 +30,12 @@ use crate::hook::snapshot::{RepoSummary, Status};
 use crate::hook::store::{BashSnap, Held, Mirrored, SessionState};
 use crate::hook::turn::{RunSummary, TurnBase, TurnChange};
 use forge_apply::desired::norms::Written;
+use forge_project::{Exposed, ServerTool, Snapshot};
 
 /// What decision code asks of the world: each a narrow question, answered by the runtime.
 pub(crate) trait Ports {
-    /// The session plan of this level (09.18).
-    fn plan(&self) -> Result<&SessionPlan, HookError>;
+    /// The snapshot of this level's session plan (09.18).
+    fn session_plan(&self) -> Result<&Snapshot, HookError>;
     /// A command line, parsed with the command models.
     fn line(&self, command: &str) -> Result<Line, HookError>;
     /// Every active policy's verdict on a call (09.41).
@@ -59,11 +59,12 @@ pub(crate) trait Ports {
     /// A turn-end run against the turn's base (every uncommitted change without one).
     fn turn_end(&self, turn: TurnView<'_>) -> Result<RunSummary, HookError>;
     /// The tests of a repository file that existed at the turn's base (HEAD without one) and that the file's text
-    /// changes or removes, `text` being the text after a proposed edit or the file as it is now; `None` when no
-    /// active rule running `test-edits` judges the file (09.50, 09.51).
+    /// changes or removes, `text` being the text after a proposed edit or the file as it is now; `None` when none of
+    /// `rules` (the rules running `test-edits` in effect in its unit) judges the file (09.50, 09.51).
     fn test_edits(
         &self,
         path: &str,
+        rules: &[RuleId],
         text: TestText<'_>,
         base: Option<&TurnBase>,
     ) -> Result<Option<TestEdits>, HookError>;
@@ -97,7 +98,7 @@ pub(crate) trait Ports {
     /// The person's home directory (`~`, `$HOME`).
     fn home_dir(&self) -> Option<&Path>;
     /// The PATH directories of the exposed tools' launchers, written when missing (06.101, 09.26).
-    fn launch_dirs(&self, tools: &[crate::hook::cache::Exposed]) -> Vec<std::path::PathBuf>;
+    fn launch_dirs(&self, tools: &[Exposed]) -> Vec<std::path::PathBuf>;
     /// The root personal layers that exist (06.66, 06.69), in tool id order.
     fn personal_layers(&self) -> Vec<PersonalLayer>;
     /// The notes waiting in the notes file, oldest first, left there (09.113).
@@ -342,10 +343,8 @@ pub(crate) enum Effect {
     Behaviour {
         /// The agent's key.
         agent: String,
-        /// The policy.
-        policy: RuleId,
-        /// The state.
-        state: BehaviourState,
+        /// The policy's step, taken on its state as it is then.
+        step: BehaviourEffect,
     },
     /// Change the reviews.
     Review(ReviewChange),
@@ -408,16 +407,16 @@ impl<'a> Ctx<'a> {
     /// cannot be read.
     pub(crate) fn server_tool(&self, call: &Call) -> ServerTool<'a> {
         let ports: &'a dyn Ports = self.ports;
-        match (&call.tool, ports.plan()) {
-            (Tool::Server { server, tool, .. }, Ok(plan)) => plan.server_tool(server, tool),
+        match (&call.tool, ports.session_plan()) {
+            (Tool::Server { server, tool, .. }, Ok(snapshot)) => snapshot.server_tool(server, tool),
             _ => ServerTool::Other,
         }
     }
 
     /// The paths a server's tool call names (04.97); none for every other call, and when the plan cannot be read.
     pub(crate) fn server_paths<'c>(&self, call: &'c Call) -> Vec<&'c str> {
-        match (&call.tool, self.ports.plan()) {
-            (Tool::Server { server, fields, .. }, Ok(plan)) => plan.server_paths(server, fields),
+        match (&call.tool, self.ports.session_plan()) {
+            (Tool::Server { server, fields, .. }, Ok(snapshot)) => snapshot.server_paths(server, fields),
             _ => Vec::new(),
         }
     }

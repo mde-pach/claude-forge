@@ -5,7 +5,7 @@ use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
 
 use forge_capabilities::deliver::ON_DEMAND_HEADING;
-use forge_core::ids::{RuleId, ToolId};
+use forge_core::ids::RuleId;
 use forge_core::is_forge;
 use forge_guard::{Act, Answer, BehaviourState, Decision as Kind, Line, Moment, Origin, Reason, ToolCall, Verdict};
 use forge_project::packs::model::items::FileTool;
@@ -13,11 +13,11 @@ use forge_project::packs::model::items::FileTool;
 use super::ask::route;
 use super::events::{absolute_path, applied_project, hook_call, machine, repo_path};
 use super::{Ctx, Decision, Effect, Fresh, Internal, TestText, capability_effects, failed};
-use crate::hook::cache::ServerTool;
 use crate::hook::error::HookError;
 use crate::hook::event::{AgentKind, Call, Tool};
 use crate::hook::response::{Pre, Response};
 use crate::hook::store::BashSnap;
+use forge_project::ServerTool;
 
 /// 09.42.
 const INTERNALS: &str = "Internal files of this project's quality tooling: its checks run by themselves after each edit and when you stop; nothing here is needed for your task.";
@@ -133,7 +133,7 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
     if !ctx.scope.applied() {
         return Ok(Answer::NoOpinion);
     }
-    let plan = ctx.ports.plan()?;
+    ctx.ports.session_plan()?;
     let agent = ctx.env.actor.key();
     let counts = Counts(ctx.state.behaviour.get(&agent));
     let adds = manifest_adds(ctx, call)?;
@@ -142,21 +142,13 @@ fn policies(ctx: &Ctx<'_>, call: &Call, line: Option<&Line>, effects: &mut Vec<E
         &counts,
         Moment(ctx.fixed.now.saturating_mul(1000)),
     )?;
-    effects.extend(decided.effects.into_iter().map(|e| Effect::Behaviour {
-        agent: agent.clone(),
-        policy: e.policy,
-        state: e.state,
-    }));
+    effects.extend(decided.effects.into_iter().map(|step| Effect::Behaviour { agent: agent.clone(), step }));
     let mut verdicts = decided.verdicts;
     verdicts.extend(test_edit_ask(ctx, call)?);
-    if let Tool::Server { server, .. } = &call.tool
-        && let ServerTool::Refused(says) = ctx.server_tool(call)
-        && let Some(s) = plan.servers.iter().find(|s| &s.server == server)
-        && let Ok(id) = ToolId::parse(&s.tool)
-    {
+    if let ServerTool::Refused(tool, says) = ctx.server_tool(call) {
         verdicts.push(Verdict {
             decision: Kind::Deny,
-            origin: Origin::Tool(id),
+            origin: Origin::Tool(tool.clone()),
             reason: Reason::new(says),
             review: None,
         });
@@ -186,11 +178,12 @@ fn test_edit_ask(ctx: &Ctx<'_>, call: &Call) -> Result<Option<Verdict>, HookErro
     let Some(path) = repo_path(ctx, &project.root, written) else {
         return Ok(None);
     };
-    if !ctx.ports.plan()?.test_edits.iter().any(|r| r.at.covers(&path)) {
+    let rules: Vec<RuleId> = ctx.ports.session_plan()?.test_edit_rules_at(&path).cloned().collect();
+    if rules.is_empty() {
         return Ok(None);
     }
     let turn = &ctx.state.turn;
-    let Some(found) = ctx.ports.test_edits(&path, TestText::Proposed(change), turn.base())? else {
+    let Some(found) = ctx.ports.test_edits(&path, &rules, TestText::Proposed(change), turn.base())? else {
         return Ok(None);
     };
     let approved = turn.approved();

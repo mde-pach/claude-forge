@@ -1,16 +1,16 @@
 //! The session store (spec 09 "Session store", Formats): one directory per session under the state root, one state
-//! file per item, each item one type, written privately through a temporary file and a rename (09.104). Every change
-//! of an item is made under its lock on the item as it is then (09.107); a hook that decides on the whole store holds
-//! the session's lock while it does. No item is meant by a file's existence alone (09.106): a missing file is the
+//! file per item, each item one type, written privately through a temporary file and a rename (09.104). The store
+//! owns its locking: each method changes its item under that item's lock, on the item as it is then (09.107), so no
+//! caller holds a lock around a decision. No item is meant by a file's existence alone (09.106): a missing file is the
 //! item's default value.
 
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
 use forge_capabilities::{CapabilityMemory, MemoryChange};
-use forge_core::fs::{Lock, Mode, write_atomic};
+use forge_core::fs::{Mode, write_atomic};
 use forge_core::ids::RuleId;
-use forge_core::state::{STATE_WAIT, StateFile};
+use forge_core::state::StateFile;
 use forge_core::world::home::Home;
 use forge_guard::BehaviourState;
 use serde::de::DeserializeOwned;
@@ -142,11 +142,6 @@ impl SessionStore {
         self.dir.join("bash")
     }
 
-    /// Takes the session's lock (its `lock` file), waiting for another hook process of the session to release it.
-    pub(crate) fn lock(&self) -> Result<Lock, HookError> {
-        Ok(Lock::take(&self.dir.join("lock"), STATE_WAIT)?)
-    }
-
     fn file<T: Serialize + DeserializeOwned + Default>(&self, item: Item) -> StateFile<T> {
         StateFile::new(&self.home, self.dir.join(item.to_string()))
     }
@@ -236,14 +231,20 @@ impl SessionStore {
         self.update(Item::Told, |told: &mut CapabilityMemory| change.apply(told))
     }
 
-    /// Records one behaviour state of one agent.
-    pub(crate) fn set_behaviour(&self, agent: &str, policy: &RuleId, state: &BehaviourState) -> Result<(), HookError> {
+    /// Changes one behaviour state of one agent, as it is now (the default state is forgotten).
+    pub(crate) fn change_behaviour(
+        &self,
+        agent: &str,
+        policy: &RuleId,
+        change: impl FnOnce(&BehaviourState) -> BehaviourState,
+    ) -> Result<(), HookError> {
         self.update(Item::Behaviour, |b: &mut BehaviourCounts| {
             let mine = b.entry(agent.to_owned()).or_default();
-            if *state == BehaviourState::default() {
+            let state = change(&mine.get(policy).cloned().unwrap_or_default());
+            if state == BehaviourState::default() {
                 mine.remove(policy);
             } else {
-                mine.insert(policy.clone(), state.clone());
+                mine.insert(policy.clone(), state);
             }
         })
     }

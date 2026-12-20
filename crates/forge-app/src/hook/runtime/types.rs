@@ -10,7 +10,7 @@ use std::time::Duration;
 use forge_core::output::{Note, NoteKind};
 use forge_core::world::env::Switch;
 use forge_core::world::proc::Invocation;
-use forge_project::model::{Audience, ScopePath};
+use forge_project::model::ScopePath;
 use forge_project::packs::Catalog;
 use forge_project::packs::model::items::Phase;
 use forge_sdk::types::{DiagFile, Diagnostic};
@@ -50,13 +50,13 @@ pub(super) fn tell(live: &Live<'_>, effect: &TypesEffect, notes: &mut Vec<Note>)
             }
         }
         TypesEffect::Changed(paths) => {
-            let used = live.session().is_ok_and(|s| !s.type_units.is_empty());
+            let used = live.snapshot().is_ok_and(|s| !s.type_units.is_empty());
             if let Some(client) = client(live, "", HOOK_WAITS).filter(|_| used) {
                 let _ = client.changed(paths);
             }
         }
         TypesEffect::Unregister => {
-            let used = live.session().is_ok_and(|s| !s.type_units.is_empty());
+            let used = live.snapshot().is_ok_and(|s| !s.type_units.is_empty());
             if let Some(client) = client(live, "", HOOK_WAITS).filter(|_| used) {
                 let _ = client.unregister(session);
             }
@@ -115,14 +115,12 @@ fn start(live: &Live<'_>, project: &Project, session: &str) -> Option<Note> {
 /// waits for it within the hook's budget only. A code question the service cannot answer then is skipped with its
 /// note (08.29).
 pub(super) fn before_stop(live: &Live<'_>) {
-    let (Some(project), Ok(plan)) = (&live.scope.project, live.stages.plan()) else {
+    let (Some(project), Ok(snapshot)) = (&live.scope.project, live.snapshot()) else {
         return;
     };
-    let units = plan.type_units(|_| true);
-    if units.is_empty() {
-        return;
+    if !snapshot.type_units.is_empty() {
+        let _ = launch(live, project, live.env.session.as_str(), &snapshot.type_units);
     }
-    let _ = launch(live, project, live.env.session.as_str(), &units);
 }
 
 /// How a note starts with the service: `The type service`.
@@ -174,12 +172,9 @@ fn asked(live: &Live<'_>, files: &[String]) -> Result<BTreeMap<(String, String),
     let mut out: BTreeMap<(String, String), Vec<String>> = BTreeMap::new();
     for f in files {
         let at = ScopePath::Repository(f);
-        let langs = plan
-            .rules()
-            .filter(|r| r.binding.audience() != Audience::Nobody)
-            .filter_map(|r| r.at_path(facts, f))
-            .filter(|u| u.scope.contains(facts, at))
-            .filter_map(|u| {
+        // a rule's units are where it binds someone (`PlannedRule::units`)
+        let langs =
+            plan.rules().filter_map(|r| r.at_path(facts, f)).filter(|u| u.scope.contains(facts, at)).filter_map(|u| {
                 let (tool, _) = u.scope.language()?.types.as_ref()?;
                 // Only the project's own type checker's errors (09.66): a typecheck run of the tool the service runs.
                 let checks = u.enforcements.iter().any(|e| {
